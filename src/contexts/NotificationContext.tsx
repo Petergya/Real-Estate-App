@@ -1,9 +1,4 @@
-import React, { createContext, useContext, useEffect, useState } from 'react';
-import { collection, deleteDoc, doc, onSnapshot, query, updateDoc, where } from 'firebase/firestore';
-import { httpsCallable } from 'firebase/functions';
-import toast from 'react-hot-toast';
-import { useAuth } from './AuthContext';
-import { db, functions } from '../lib/firebase';
+import React, { createContext, useContext, useState } from 'react';
 
 export interface Notification {
   id: string;
@@ -37,64 +32,30 @@ export const useNotification = () => {
 };
 
 export const NotificationProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const { user } = useAuth();
   const [notifications, setNotifications] = useState<Notification[]>([]);
 
-  useEffect(() => {
-    if (!db || !user) {
-      setNotifications([]);
-      return;
-    }
-
-    return onSnapshot(
-      query(collection(db, 'notifications'), where('recipientId', '==', user.id)),
-      (snapshot) => {
-        const items = snapshot.docs.map((item) => ({
-          id: item.id,
-          ...item.data(),
-        }) as Notification);
-        items.sort((left, right) => right.timestamp.localeCompare(left.timestamp));
-        setNotifications(items);
-      },
-      (error) => {
-        console.error('Unable to load notifications', error);
-        toast.error('Notifications could not be loaded.');
-      },
-    );
-  }, [user]);
-
   const addNotification = async (notification: NewNotification) => {
-    if (!functions) throw new Error('Firebase Functions are not configured.');
-    const broadcast = httpsCallable(functions, 'broadcastNotification');
-    await broadcast(notification);
+    setNotifications((previous) => [{
+      ...notification,
+      id: `demo-${Date.now()}-${Math.random().toString(36).slice(2)}`,
+      timestamp: new Date().toISOString(),
+      read: false,
+      recipientId: 'demo',
+    }, ...previous]);
   };
 
   const markAsRead = async (id: string) => {
-    if (!db || !user) return;
-    try {
-      await updateDoc(doc(db, 'notifications', id), { read: true });
-    } catch (error) {
-      console.error('Unable to mark notification as read', error);
-      toast.error('Could not update this notification.');
-    }
+    setNotifications((previous) => previous.map((notification) => notification.id === id
+      ? { ...notification, read: true }
+      : notification));
   };
 
   const markAllAsRead = async () => {
-    const unread = notifications.filter((notification) => !notification.read);
-    const results = await Promise.allSettled(unread.map((notification) => markAsRead(notification.id)));
-    if (results.some((result) => result.status === 'rejected')) {
-      toast.error('Some notifications could not be updated.');
-    }
+    setNotifications((previous) => previous.map((notification) => ({ ...notification, read: true })));
   };
 
   const deleteNotification = async (id: string) => {
-    if (!db || !user) return;
-    try {
-      await deleteDoc(doc(db, 'notifications', id));
-    } catch (error) {
-      console.error('Unable to delete notification', error);
-      toast.error('Could not delete this notification.');
-    }
+    setNotifications((previous) => previous.filter((notification) => notification.id !== id));
   };
 
   return (

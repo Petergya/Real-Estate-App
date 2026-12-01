@@ -1,32 +1,20 @@
 import React, { useState } from 'react';
 import { Mail, Phone, MapPin, Send } from 'lucide-react';
 import toast from 'react-hot-toast';
-import { httpsCallable } from 'firebase/functions';
-import { functions } from '../lib/firebase';
 
 const Contact: React.FC = () => {
   const [formData, setFormData] = useState({ name: '', email: '', subject: '', message: '' });
-  const [isSubmitting, setIsSubmitting] = useState(false);
 
-  const handleSubmit = async (e: React.FormEvent) => {
+  const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!functions) {
-      toast.error('Contact service is not configured. Please email support@habixaproperties.com directly.');
-      return;
-    }
-
-    setIsSubmitting(true);
-    try {
-      const submitMessage = httpsCallable(functions, 'submitContactMessage');
-      await submitMessage(formData);
-      toast.success('Message sent. We will get back to you soon.');
-      setFormData({ name: '', email: '', subject: '', message: '' });
-    } catch (error) {
-      console.error('Unable to submit contact message', error);
-      toast.error(error instanceof Error ? error.message : 'Unable to send your message. Please try again.');
-    } finally {
-      setIsSubmitting(false);
-    }
+    const body = [
+      `Name: ${formData.name}`,
+      `Email: ${formData.email}`,
+      '',
+      formData.message,
+    ].join('\n');
+    window.location.href = `mailto:support@habixaproperties.com?subject=${encodeURIComponent(formData.subject)}&body=${encodeURIComponent(body)}`;
+    toast('Your email app should open with this message. Send it there to contact us.');
   };
 
   return (
@@ -118,8 +106,8 @@ const Contact: React.FC = () => {
                   className="w-full px-3 py-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-gold focus:border-transparent"
                 />
               </div>
-              <button type="submit" disabled={isSubmitting} className="flex items-center bg-navy text-white px-6 py-3 rounded-md hover:bg-secondary disabled:opacity-60 transition-colors">
-                <Send className="h-4 w-4 mr-2" /> {isSubmitting ? 'Sending…' : 'Send Message'}
+              <button type="submit" className="flex items-center bg-navy text-white px-6 py-3 rounded-md hover:bg-secondary transition-colors">
+                <Send className="h-4 w-4 mr-2" /> Open Email App
               </button>
             </form>
           </div>

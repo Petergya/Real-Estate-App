@@ -389,9 +389,7 @@
 
 
 
-import React, { createContext, useContext, useEffect, useState } from 'react';
-import { addDoc, collection, deleteDoc, doc, onSnapshot, updateDoc } from 'firebase/firestore';
-import { db, firebaseConfigured } from '../lib/firebase';
+import React, { createContext, useContext, useState } from 'react';
 
 export interface Property {
   id: string;
@@ -1219,22 +1217,8 @@ export const mockProperties: Property[] = [
 ];
 
 export const PropertyProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const [properties, setProperties] = useState<Property[]>(firebaseConfigured ? [] : mockProperties);
-  const [isLoading, setIsLoading] = useState(firebaseConfigured);
-
-  useEffect(() => {
-    if (!db) return;
-    return onSnapshot(collection(db, 'properties'), (snapshot) => {
-      setProperties(snapshot.docs.map((propertyDoc) => ({
-        id: propertyDoc.id,
-        ...propertyDoc.data(),
-      }) as Property));
-      setIsLoading(false);
-    }, (error) => {
-      console.error('Unable to load properties from Firebase', error);
-      setIsLoading(false);
-    });
-  }, []);
+  const [properties, setProperties] = useState<Property[]>(mockProperties);
+  const isLoading = false;
 
   const searchProperties = (filters: PropertyFilters) => {
     const minPrice = filters.minPrice ? Number(filters.minPrice) : undefined;
@@ -1267,47 +1251,23 @@ export const PropertyProvider: React.FC<{ children: React.ReactNode }> = ({ chil
   };
 
   const addProperty = async (propertyData: Omit<Property, 'id' | 'createdAt' | 'updatedAt'>) => {
-    if (!db) throw new Error('Firebase is not configured. Property listings cannot be saved yet.');
-    setIsLoading(true);
-    try {
-      const timestamp = new Date().toISOString();
-      await addDoc(collection(db, 'properties'), {
-        ...propertyData,
-        createdAt: timestamp,
-        updatedAt: timestamp,
-      });
-    } catch (error) {
-      console.error('Failed to save property to Firebase', error);
-      throw error;
-    } finally {
-      setIsLoading(false);
-    }
+    const timestamp = new Date().toISOString();
+    setProperties((previous) => [{
+      ...propertyData,
+      id: `demo-${Date.now()}-${Math.random().toString(36).slice(2)}`,
+      createdAt: timestamp,
+      updatedAt: timestamp,
+    }, ...previous]);
   };
 
   const updateProperty = async (id: string, updates: Partial<Property>) => {
-    if (!db) throw new Error('Firebase is not configured. Property listings cannot be updated yet.');
-    setIsLoading(true);
-    try {
-      await updateDoc(doc(db, 'properties', id), { ...updates, updatedAt: new Date().toISOString() });
-    } catch (error) {
-      console.error('Failed to update property in Firebase', error);
-      throw error;
-    } finally {
-      setIsLoading(false);
-    }
+    setProperties((previous) => previous.map((property) => property.id === id
+      ? { ...property, ...updates, updatedAt: new Date().toISOString() }
+      : property));
   };
 
   const deleteProperty = async (id: string) => {
-    if (!db) throw new Error('Firebase is not configured. Property listings cannot be deleted yet.');
-    setIsLoading(true);
-    try {
-      await deleteDoc(doc(db, 'properties', id));
-    } catch (error) {
-      console.error('Failed to delete property from Firebase', error);
-      throw error;
-    } finally {
-      setIsLoading(false);
-    }
+    setProperties((previous) => previous.filter((property) => property.id !== id));
   };
 
   return (

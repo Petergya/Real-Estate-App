@@ -1,22 +1,8 @@
-import React, { createContext, useContext, useEffect, useState } from 'react';
-import {
-  createUserWithEmailAndPassword,
-  deleteUser,
-  onAuthStateChanged,
-  sendEmailVerification,
-  sendPasswordResetEmail,
-  signInWithEmailAndPassword,
-  signOut,
-  updateProfile,
-  type User as FirebaseUser,
-} from 'firebase/auth';
-import { deleteDoc, doc, getDoc, serverTimestamp, setDoc, updateDoc } from 'firebase/firestore';
-import { httpsCallable } from 'firebase/functions';
-import { auth, db, functions } from '../lib/firebase';
+import React, { createContext, useContext, useState } from 'react';
 
-type UserRole = 'buyer' | 'agent' | 'landlord' | 'admin';
+export type UserRole = 'buyer' | 'agent' | 'landlord' | 'admin';
 
-interface User {
+export interface User {
   id: string;
   email: string;
   name: string;
@@ -37,6 +23,25 @@ export interface ActivityLog {
   timestamp: string;
 }
 
+export interface RegisterInput {
+  name: string;
+  email: string;
+  phone?: string;
+  role: Exclude<UserRole, 'admin'>;
+  password: string;
+}
+
+interface StoredAccount extends User {
+  passwordHash: string;
+  salt: string;
+}
+
+interface DemoStore {
+  accounts: StoredAccount[];
+  activeUserId: string | null;
+  activityLogs: ActivityLog[];
+}
+
 interface AuthContextType {
   user: User | null;
   activityLogs: ActivityLog[];
@@ -51,15 +56,80 @@ interface AuthContextType {
   isLoading: boolean;
 }
 
-export interface RegisterInput {
-  name: string;
-  email: string;
-  phone?: string;
-  role: UserRole;
-  password?: string;
+const STORAGE_KEY = 'habixa-demo-auth';
+const PBKDF2_ITERATIONS = 120_000;
+const AuthContext = createContext<AuthContextType | undefined>(undefined);
+
+function emptyStore(): DemoStore {
+  return { accounts: [], activeUserId: null, activityLogs: [] };
 }
 
-const AuthContext = createContext<AuthContextType | undefined>(undefined);
+function readStore(): DemoStore {
+  const saved = sessionStorage.getItem(STORAGE_KEY);
+  if (!saved) return emptyStore();
+
+  const parsed: unknown = JSON.parse(saved);
+  if (
+    typeof parsed !== 'object'
+    || parsed === null
+    || !('accounts' in parsed)
+    || !Array.isArray(parsed.accounts)
+    || !('activityLogs' in parsed)
+    || !Array.isArray(parsed.activityLogs)
+    || !('activeUserId' in parsed)
+    || (parsed.activeUserId !== null && typeof parsed.activeUserId !== 'string')
+  ) {
+    throw new Error('Demo account data is invalid. Clear this tab’s session storage and try again.');
+  }
+  return parsed as DemoStore;
+}
+
+function publicAccount(account: StoredAccount | undefined): User | null {
+  if (!account) return null;
+  return {
+    id: account.id,
+    email: account.email,
+    name: account.name,
+    role: account.role,
+    phone: account.phone,
+    avatar: account.avatar,
+    isVerified: account.isVerified,
+    kycStatus: account.kycStatus,
+  };
+}
+
+function encodeBytes(bytes: Uint8Array): string {
+  return btoa(String.fromCharCode(...bytes));
+}
+
+function decodeBytes(encoded: string): Uint8Array {
+  return Uint8Array.from(atob(encoded), (character) => character.charCodeAt(0));
+}
+
+async function hashPassword(password: string, salt: Uint8Array): Promise<string> {
+  if (!globalThis.crypto?.subtle) {
+    throw new Error('Secure browser cryptography is unavailable. Use a modern browser on localhost or HTTPS.');
+  }
+  const key = await crypto.subtle.importKey('raw', new TextEncoder().encode(password), 'PBKDF2', false, ['deriveBits']);
+  const bits = await crypto.subtle.deriveBits(
+    { name: 'PBKDF2', salt, iterations: PBKDF2_ITERATIONS, hash: 'SHA-256' },
+    key,
+    256,
+  );
+  return encodeBytes(new Uint8Array(bits));
+}
+
+function createActivityLog(account: User, action: ActivityLog['action']): ActivityLog {
+  return {
+    id: `${Date.now()}-${Math.random().toString(36).slice(2)}`,
+    userId: account.id,
+    userName: account.name,
+    userEmail: account.email,
+    userRole: account.role,
+    action,
+    timestamp: new Date().toISOString(),
+  };
+}
 
 export const useAuth = () => {
   const context = useContext(AuthContext);
@@ -67,187 +137,107 @@ export const useAuth = () => {
   return context;
 };
 
-const getUserFromFirebase = async (firebaseUser: FirebaseUser): Promise<User> => {
-  if (!db) throw new Error('Firebase is not configured.');
-  const [profile, token] = await Promise.all([
-    getDoc(doc(db, 'users', firebaseUser.uid)),
-    firebaseUser.getIdTokenResult(),
-  ]);
-  const profileData = profile.data();
-  const isAdmin = token.claims.admin === true;
-  const role = profileData?.role;
-  const validRole: UserRole = isAdmin ? 'admin' : role === 'agent' || role === 'landlord' ? role : 'buyer';
-  return {
-    id: firebaseUser.uid,
-    email: firebaseUser.email || '',
-    name: profileData?.name || firebaseUser.displayName || '',
-    role: validRole,
-    phone: profileData?.phone || firebaseUser.phoneNumber || undefined,
-    avatar: profileData?.avatar || firebaseUser.photoURL || undefined,
-    isVerified: firebaseUser.emailVerified,
-    kycStatus: profileData?.kycStatus === 'approved' || profileData?.kycStatus === 'rejected'
-      ? profileData.kycStatus
-      : 'pending',
-  };
-};
-
 export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const [user, setUser] = useState<User | null>(null);
-  const [isLoading, setIsLoading] = useState(true);
-  const [activityLogs, setActivityLogs] = useState<ActivityLog[]>([]);
+  const [store, setStore] = useState<DemoStore>(readStore);
+  const [user, setUser] = useState<User | null>(() =>
+    publicAccount(store.accounts.find((account) => account.id === store.activeUserId)));
 
-  useEffect(() => {
-    const firestore = db;
-    if (!auth || !firestore) {
-      setIsLoading(false);
-      return;
-    }
-
-    return onAuthStateChanged(auth, async (firebaseUser) => {
-      try {
-        if (!firebaseUser) {
-          setUser(null);
-          setActivityLogs([]);
-          return;
-        }
-
-        const authenticatedUser = await getUserFromFirebase(firebaseUser);
-        setUser(authenticatedUser);
-
-        const logs = await getDoc(doc(firestore, 'userActivity', firebaseUser.uid));
-        const storedLogs = logs.data()?.entries;
-        setActivityLogs(Array.isArray(storedLogs) ? storedLogs as ActivityLog[] : []);
-      } catch (error) {
-        console.error('Unable to load Firebase user profile', error);
-        setUser(null);
-      } finally {
-        setIsLoading(false);
-      }
-    }, (error) => {
-      console.error('Firebase authentication listener failed', error);
-      setUser(null);
-      setIsLoading(false);
-    });
-  }, []);
-
-  const trackActivity = async (userObj: User, action: ActivityLog['action']) => {
-    if (!db) return;
-    const log: ActivityLog = {
-      id: `${Date.now()}-${Math.random().toString(36).slice(2)}`,
-      userId: userObj.id,
-      userName: userObj.name,
-      userEmail: userObj.email,
-      userRole: userObj.role,
-      action,
-      timestamp: new Date().toISOString(),
-    };
-    const nextLogs = [log, ...activityLogs].slice(0, 100);
-    await setDoc(doc(db, 'userActivity', userObj.id), {
-      userId: userObj.id,
-      entries: nextLogs,
-      updatedAt: serverTimestamp(),
-    });
-    setActivityLogs(nextLogs);
+  const commit = (nextStore: DemoStore) => {
+    sessionStorage.setItem(STORAGE_KEY, JSON.stringify(nextStore));
+    setStore(nextStore);
+    setUser(publicAccount(nextStore.accounts.find((account) => account.id === nextStore.activeUserId)));
   };
 
   const login = async (email: string, password: string) => {
-    if (!auth) throw new Error('Firebase is not configured. Add your Firebase web app settings to .env.');
-    const result = await signInWithEmailAndPassword(auth, email.trim(), password);
-    const authenticatedUser = await getUserFromFirebase(result.user);
-    if (!result.user.emailVerified) {
-      await signOut(auth);
-      throw new Error('Verify your email address before signing in. Check your inbox for the verification link.');
+    const snapshot = readStore();
+    const account = snapshot.accounts.find((candidate) => candidate.email === email.trim().toLowerCase());
+    if (!account || await hashPassword(password, decodeBytes(account.salt)) !== account.passwordHash) {
+      throw new Error('Email or password is incorrect.');
     }
-    setUser(authenticatedUser);
-    await trackActivity(authenticatedUser, 'login');
-  };
 
-  const loginAsAdmin = async (email: string, password: string) => {
-    await login(email, password);
-    const token = await auth?.currentUser?.getIdTokenResult(true);
-    if (token?.claims.admin !== true) {
-      await signOut(auth!);
-      throw new Error('This Firebase account is not authorized as an administrator.');
-    }
+    snapshot.activeUserId = account.id;
+    snapshot.activityLogs = [createActivityLog(account, 'login'), ...snapshot.activityLogs].slice(0, 100);
+    commit(snapshot);
   };
 
   const register = async (userData: RegisterInput) => {
-    if (!auth || !db) throw new Error('Firebase is not configured. Add your Firebase web app settings to .env.');
-    if (!userData.password) throw new Error('A password is required.');
-    if (!['buyer', 'agent', 'landlord'].includes(userData.role)) throw new Error('Invalid account role.');
-    const credential = await createUserWithEmailAndPassword(auth, userData.email.trim(), userData.password);
-    try {
-      await updateProfile(credential.user, { displayName: userData.name.trim() });
-      await setDoc(doc(db, 'users', credential.user.uid), {
-        name: userData.name.trim(),
-        email: credential.user.email,
-        phone: userData.phone?.trim() || '',
-        role: userData.role,
-        isVerified: false,
-        kycStatus: 'pending',
-        createdAt: serverTimestamp(),
-        updatedAt: serverTimestamp(),
-      });
-      await sendEmailVerification(credential.user);
-    } catch (error) {
-      await deleteDoc(doc(db, 'users', credential.user.uid)).catch((cleanupError) => {
-        console.error('Could not remove incomplete user profile', cleanupError);
-      });
-      await deleteUser(credential.user);
-      throw error;
+    const email = userData.email.trim().toLowerCase();
+    const name = userData.name.trim();
+    if (!name || !email || userData.password.length < 6) {
+      throw new Error('Enter your name, a valid email, and a password of at least 6 characters.');
     }
-    await signOut(auth);
-  };
 
-  const registerAsAdmin = async () => {
-    throw new Error('Admin accounts must be provisioned by an authorized Firebase administrator.');
+    const snapshot = readStore();
+    if (snapshot.accounts.some((account) => account.email === email)) {
+      throw new Error('An account with this email already exists in this browser session.');
+    }
+
+    const salt = crypto.getRandomValues(new Uint8Array(16));
+    const account: StoredAccount = {
+      id: crypto.randomUUID(),
+      name,
+      email,
+      phone: userData.phone?.trim() || undefined,
+      role: userData.role,
+      isVerified: false,
+      kycStatus: 'pending',
+      salt: encodeBytes(salt),
+      passwordHash: await hashPassword(userData.password, salt),
+    };
+    const log = createActivityLog(account, 'register');
+    snapshot.accounts.push(account);
+    snapshot.activeUserId = account.id;
+    snapshot.activityLogs = [log, ...snapshot.activityLogs].slice(0, 100);
+    commit(snapshot);
   };
 
   const logout = () => {
-    if (!auth) return;
-    void signOut(auth).catch((error) => console.error('Firebase sign-out failed', error));
+    const snapshot = readStore();
+    const account = snapshot.accounts.find((candidate) => candidate.id === snapshot.activeUserId);
+    snapshot.activeUserId = null;
+    if (account) snapshot.activityLogs = [createActivityLog(account, 'logout'), ...snapshot.activityLogs].slice(0, 100);
+    commit(snapshot);
   };
 
   const deleteAccount = async (userId: string) => {
-    if (!auth?.currentUser || auth.currentUser.uid !== userId) {
-      throw new Error('You can only delete your own account.');
-    }
-    if (!functions) throw new Error('Firebase Functions are not configured.');
-    const deleteMyAccountCall = httpsCallable(functions, 'deleteMyAccount');
-    await deleteMyAccountCall();
+    const snapshot = readStore();
+    const account = snapshot.accounts.find((candidate) => candidate.id === userId);
+    snapshot.accounts = snapshot.accounts.filter((candidate) => candidate.id !== userId);
+    if (snapshot.activeUserId === userId) snapshot.activeUserId = null;
+    if (account) snapshot.activityLogs = [createActivityLog(account, 'logout'), ...snapshot.activityLogs].slice(0, 100);
+    commit(snapshot);
   };
 
   const updateUser = async (updates: Partial<User>) => {
-    if (!auth?.currentUser || !db || !user) throw new Error('Sign in before updating your profile.');
-    const allowedUpdates = {
-      ...(updates.name !== undefined ? { name: updates.name.trim() } : {}),
-      ...(updates.phone !== undefined ? { phone: updates.phone.trim() } : {}),
-      ...(updates.avatar !== undefined ? { avatar: updates.avatar } : {}),
-    };
-    if (Object.keys(allowedUpdates).length === 0) return;
-    await updateDoc(doc(db, 'users', user.id), { ...allowedUpdates, updatedAt: serverTimestamp() });
-    if (allowedUpdates.name) await updateProfile(auth.currentUser, { displayName: allowedUpdates.name });
-    setUser({ ...user, ...allowedUpdates });
+    if (!user) throw new Error('Sign in before updating your profile.');
+    const snapshot = readStore();
+    const accountIndex = snapshot.accounts.findIndex((account) => account.id === user.id);
+    if (accountIndex < 0) throw new Error('Your demo account could not be found in this browser session.');
+    snapshot.accounts[accountIndex] = { ...snapshot.accounts[accountIndex], ...updates, id: user.id };
+    commit(snapshot);
   };
 
-  const sendPasswordReset = async (email: string) => {
-    if (!auth) throw new Error('Firebase is not configured.');
-    await sendPasswordResetEmail(auth, email.trim());
+  const unavailableAdmin = async (): Promise<never> => {
+    throw new Error('Admin accounts are unavailable in this demo.');
+  };
+
+  const sendPasswordReset = async (): Promise<never> => {
+    throw new Error('Password reset is unavailable for browser-session demo accounts.');
   };
 
   return (
     <AuthContext.Provider value={{
       user,
-      activityLogs,
+      activityLogs: store.activityLogs,
       login,
-      loginAsAdmin,
+      loginAsAdmin: unavailableAdmin,
       register,
-      registerAsAdmin,
+      registerAsAdmin: unavailableAdmin,
       logout,
       deleteAccount,
       updateUser,
       sendPasswordReset,
-      isLoading,
+      isLoading: false,
     }}>
       {children}
     </AuthContext.Provider>

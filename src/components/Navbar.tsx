@@ -12,10 +12,15 @@ const Navbar: React.FC = () => {
   const [isProfileMenuOpen, setIsProfileMenuOpen] = useState(false);
 
   const handleLogout = () => {
-    logout();
-    toast.success('you have log out your account');
-    navigate('/login');
-    setIsProfileMenuOpen(false);
+    try {
+      logout();
+      toast.success('Demo account logged out.');
+      navigate('/login');
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : 'Unable to log out of this demo account.');
+    } finally {
+      setIsProfileMenuOpen(false);
+    }
   };
 
   return (
@@ -61,7 +66,7 @@ const Navbar: React.FC = () => {
             </Link>
           </div>
 
-          {/* User Menu - Show Login/Sign Up for guests and admins (landing page is for users) */}
+          {/* Demo accounts are local to this browser session. */}
           <div className="hidden md:flex items-center gap-3">
             <NotificationCenter />
             {user && user.role !== 'admin' ? (
@@ -99,15 +104,16 @@ const Navbar: React.FC = () => {
               </div>
             ) : (
               <div className="flex items-center gap-2">
+                <span className="rounded-full bg-[#E8F6FC] px-3 py-2 text-sm font-medium text-[#123B7A]">Demo</span>
                 <Link
                   to="/login"
-                  className="px-4 py-2 rounded-lg text-[#123B7A]/80 hover:text-[#123B7A] hover:bg-[#E8F6FC] transition-colors font-medium"
+                  className="px-3 py-2 font-medium text-[#123B7A]/80 hover:bg-[#E8F6FC]"
                 >
                   Login
                 </Link>
                 <Link
                   to="/register"
-                  className="px-4 py-2 rounded-lg bg-[#123B7A] text-white hover:bg-[#0D2D5E] transition-colors font-medium"
+                  className="rounded-lg bg-[#123B7A] px-4 py-2 font-medium text-white hover:bg-[#0D2D5E]"
                 >
                   Sign Up
                 </Link>
@@ -180,6 +186,7 @@ const Navbar: React.FC = () => {
                 </>
               ) : (
                 <>
+                  <p className="px-4 py-3 text-sm text-gray-500">Demo accounts are stored only in this browser session.</p>
                   <Link to="/login" className="flex items-center gap-2 px-4 py-3 rounded-lg text-[#123B7A] hover:bg-[#E8F6FC]" onClick={() => setIsMenuOpen(false)}>
                     Login
                   </Link>

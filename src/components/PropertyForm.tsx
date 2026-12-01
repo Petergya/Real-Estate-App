@@ -16,8 +16,6 @@ import {
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import Sheet from './Sheet';
-import { getDownloadURL, ref, uploadBytes } from 'firebase/storage';
-import { storage } from '../lib/firebase';
 
 import type { Property } from '../contexts/PropertyContext';
 
@@ -176,24 +174,20 @@ const PropertyForm: React.FC<PropertyFormProps> = ({ onClose, editProperty }) =>
     }));
   };
 
-  const uploadMedia = async (file: Blob, fileName: string) => {
-    if (!storage || !user) throw new Error('Sign in and configure Firebase Storage before uploading media.');
+  const uploadMedia = async (file: Blob) => {
     if (file.size > 20 * 1024 * 1024) throw new Error('Media files must be smaller than 20 MB.');
-    const safeName = fileName.replace(/[^a-zA-Z0-9._-]/g, '-');
-    const fileRef = ref(storage, `propertyMedia/${user.id}/${Date.now()}-${safeName}`);
-    await uploadBytes(fileRef, file, { contentType: file.type });
-    return getDownloadURL(fileRef);
+    return URL.createObjectURL(file);
   };
 
   const handlePhotoTaken = async (photoData: string) => {
     try {
       const photo = await fetch(photoData).then((response) => response.blob());
-      const imageUrl = await uploadMedia(photo, 'camera-photo.jpg');
+      const imageUrl = await uploadMedia(photo);
       setFormData(prev => ({
         ...prev,
         images: [...prev.images, imageUrl]
       }));
-      toast.success('Photo uploaded successfully!');
+      toast.success('Photo added for this demo session only.');
     } catch (error) {
       console.error('Photo upload failed', error);
       toast.error(error instanceof Error ? error.message : 'Photo upload failed.');
@@ -202,12 +196,12 @@ const PropertyForm: React.FC<PropertyFormProps> = ({ onClose, editProperty }) =>
 
   const handleVideoRecorded = async (videoBlob: Blob) => {
     try {
-      const videoUrl = await uploadMedia(videoBlob, 'recorded-video.webm');
+      const videoUrl = await uploadMedia(videoBlob);
       setFormData(prev => ({
         ...prev,
         videos: [...prev.videos, videoUrl]
       }));
-      toast.success('Video uploaded successfully!');
+      toast.success('Video added for this demo session only.');
     } catch (error) {
       console.error('Video upload failed', error);
       toast.error(error instanceof Error ? error.message : 'Video upload failed.');
@@ -220,13 +214,13 @@ const PropertyForm: React.FC<PropertyFormProps> = ({ onClose, editProperty }) =>
       return;
     }
     try {
-      const mediaUrl = await uploadMedia(file, file.name);
+      const mediaUrl = await uploadMedia(file);
       if (file.type.startsWith('video/')) {
         setFormData(prev => ({ ...prev, videos: [...prev.videos, mediaUrl] }));
       } else {
         setFormData(prev => ({ ...prev, images: [...prev.images, mediaUrl] }));
       }
-      toast.success(`${file.type.startsWith('image/') ? 'Image' : 'Video'} uploaded successfully!`);
+      toast.success(`${file.type.startsWith('image/') ? 'Image' : 'Video'} added for this demo session only.`);
     } catch (error) {
       console.error('Media upload failed', error);
       toast.error(error instanceof Error ? error.message : 'Media upload failed.');
