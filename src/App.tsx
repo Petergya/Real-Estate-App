@@ -33,7 +33,9 @@ function SiteLayout() {
   return (
     <>
       <Navbar />
-      <Outlet />
+      <main className="pt-16">
+        <Outlet />
+      </main>
       <Footer />
     </>
   );
@@ -51,6 +53,7 @@ function App() {
                 <Route path="/login" element={<Login />} />
                 <Route path="/register" element={<Register />} />
                 <Route path="/signup" element={<Register />} />
+                <Route path="/admin" element={<AdminDashboard />} />
                 <Route path="/admin/login" element={<AdminLogin />} />
                 <Route path="/admin/register" element={<AdminRegister />} />
                 <Route path="/admin/dashboard" element={<AdminDashboard />} />

@@ -58,6 +58,8 @@ interface AuthContextType {
 
 const STORAGE_KEY = 'habixa-demo-auth';
 const PBKDF2_ITERATIONS = 120_000;
+const DEMO_ADMIN_EMAIL = 'admin@habixaproperties.com';
+const DEMO_ADMIN_PASSWORD = 'admin';
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
 function emptyStore(): DemoStore {
@@ -221,6 +223,41 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     throw new Error('Admin accounts are unavailable in this demo.');
   };
 
+  const loginAsAdmin = async (email: string, password: string) => {
+    const isLocalDemoHost = typeof window !== 'undefined'
+      && ['localhost', '127.0.0.1', '[::1]'].includes(window.location.hostname);
+    if (!isLocalDemoHost) throw new Error('Demo admin sign-in is only available on localhost.');
+    if (email.trim().toLowerCase() !== DEMO_ADMIN_EMAIL || password !== DEMO_ADMIN_PASSWORD) {
+      throw new Error('Use the displayed demo email and password to sign in.');
+    }
+
+    const snapshot = readStore();
+    let account = snapshot.accounts.find((candidate) => candidate.email === DEMO_ADMIN_EMAIL);
+    if (account && account.role !== 'admin') {
+      throw new Error('The demo admin email is already registered as a non-admin account.');
+    }
+    if (!account) {
+      const salt = crypto.getRandomValues(new Uint8Array(16));
+      account = {
+        id: crypto.randomUUID(),
+        name: 'Demo Admin',
+        email: DEMO_ADMIN_EMAIL,
+        role: 'admin',
+        isVerified: true,
+        kycStatus: 'approved',
+        salt: encodeBytes(salt),
+        passwordHash: await hashPassword(DEMO_ADMIN_PASSWORD, salt),
+      };
+      snapshot.accounts.push(account);
+    } else if (await hashPassword(password, decodeBytes(account.salt)) !== account.passwordHash) {
+      throw new Error('Demo admin credentials are invalid.');
+    }
+
+    snapshot.activeUserId = account.id;
+    snapshot.activityLogs = [createActivityLog(account, 'login'), ...snapshot.activityLogs].slice(0, 100);
+    commit(snapshot);
+  };
+
   const sendPasswordReset = async (): Promise<never> => {
     throw new Error('Password reset is unavailable for browser-session demo accounts.');
   };
@@ -230,7 +267,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       user,
       activityLogs: store.activityLogs,
       login,
-      loginAsAdmin: unavailableAdmin,
+      loginAsAdmin,
       register,
       registerAsAdmin: unavailableAdmin,
       logout,
