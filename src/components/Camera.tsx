@@ -165,7 +165,7 @@ const Camera: React.FC<CameraProps> = ({ onPhotoTaken, onClose }) => {
         canvas.height = 300;
         
         // Draw a simple test image
-        context.fillStyle = '#4a90e2';
+        context.fillStyle = '#2B1A14';
         context.fillRect(0, 0, 400, 300);
         
         context.fillStyle = '#ffffff';

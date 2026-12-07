@@ -24,44 +24,44 @@ const Navbar: React.FC = () => {
   };
 
   return (
-    <nav className="fixed top-0 left-0 right-0 z-50 bg-white border-b border-[#DCE7F0] shadow-sm">
+    <nav className="fixed top-0 left-0 right-0 z-50 bg-white border-b border-light-border shadow-sm">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="flex justify-between items-center h-16">
           {/* Logo */}
           <Link to="/" className="flex items-center space-x-2 group">
-            <Building2 className="h-8 w-8 text-[#123B7A] group-hover:text-[#00B8D9] transition-colors" />
-            <span className="text-xl font-bold text-[#123B7A]">Habixa Properties</span>
+            <Building2 className="h-8 w-8 text-deep-emerald group-hover:text-fresh-emerald transition-colors" />
+            <span className="text-xl font-bold text-deep-emerald">Habixa Properties</span>
           </Link>
 
           {/* Desktop Navigation */}
           <div className="hidden md:flex items-center space-x-1">
-            <Link to="/" className="px-4 py-2 rounded-lg text-[#123B7A]/80 hover:text-[#123B7A] hover:bg-[#E8F6FC] transition-colors font-medium">
+            <Link to="/" className="px-4 py-2 rounded-lg text-deep-emerald/80 hover:text-deep-emerald hover:bg-pale-emerald transition-colors font-medium">
               Home
             </Link>
-            <Link to="/properties" className="px-4 py-2 rounded-lg text-[#123B7A]/80 hover:text-[#123B7A] hover:bg-[#E8F6FC] transition-colors font-medium">
+            <Link to="/properties" className="px-4 py-2 rounded-lg text-deep-emerald/80 hover:text-deep-emerald hover:bg-pale-emerald transition-colors font-medium">
               Properties
             </Link>
-            <Link to="/properties/map" className="px-4 py-2 rounded-lg text-[#123B7A]/80 hover:text-[#123B7A] hover:bg-[#E8F6FC] transition-colors font-medium">
+            <Link to="/properties/map" className="px-4 py-2 rounded-lg text-deep-emerald/80 hover:text-deep-emerald hover:bg-pale-emerald transition-colors font-medium">
               Map
             </Link>
-            <Link to="/about" className="px-4 py-2 rounded-lg text-[#123B7A]/80 hover:text-[#123B7A] hover:bg-[#E8F6FC] transition-colors font-medium">
+            <Link to="/about" className="px-4 py-2 rounded-lg text-deep-emerald/80 hover:text-deep-emerald hover:bg-pale-emerald transition-colors font-medium">
               About
             </Link>
-            <Link to="/contact" className="px-4 py-2 rounded-lg text-[#123B7A]/80 hover:text-[#123B7A] hover:bg-[#E8F6FC] transition-colors font-medium">
+            <Link to="/contact" className="px-4 py-2 rounded-lg text-deep-emerald/80 hover:text-deep-emerald hover:bg-pale-emerald transition-colors font-medium">
               Contact
             </Link>
             {user && user.role !== 'admin' && (
-              <Link to="/dashboard" className="px-4 py-2 rounded-lg text-[#123B7A]/80 hover:text-[#123B7A] hover:bg-[#E8F6FC] transition-colors font-medium">
+              <Link to="/dashboard" className="px-4 py-2 rounded-lg text-deep-emerald/80 hover:text-deep-emerald hover:bg-pale-emerald transition-colors font-medium">
                 Dashboard
               </Link>
             )}
             {user && (
-              <Link to="/messages" className="px-4 py-2 rounded-lg text-[#123B7A]/80 hover:text-[#123B7A] hover:bg-[#E8F6FC] transition-colors font-medium">
+              <Link to="/messages" className="px-4 py-2 rounded-lg text-deep-emerald/80 hover:text-deep-emerald hover:bg-pale-emerald transition-colors font-medium">
                 Messages
               </Link>
             )}
-            <Link to="/media-demo" className="px-4 py-2 rounded-lg text-[#123B7A]/80 hover:text-[#123B7A] hover:bg-[#E8F6FC] transition-colors font-medium flex items-center gap-1.5">
-              <Camera className="h-4 w-4 text-[#123B7A]" />
+            <Link to="/media-demo" className="px-4 py-2 rounded-lg text-deep-emerald/80 hover:text-deep-emerald hover:bg-pale-emerald transition-colors font-medium flex items-center gap-1.5">
+              <Camera className="h-4 w-4 text-deep-emerald" />
               Media
             </Link>
           </div>
@@ -74,7 +74,7 @@ const Navbar: React.FC = () => {
                 <div className="relative">
                   <button
                     onClick={() => setIsProfileMenuOpen(!isProfileMenuOpen)}
-                    className="flex items-center gap-2 px-3 py-2 rounded-lg text-[#123B7A] hover:bg-[#E8F6FC] transition-colors"
+                    className="flex items-center gap-2 px-3 py-2 rounded-lg text-deep-emerald hover:bg-pale-emerald transition-colors"
                   >
                     <div className="w-8 h-8 rounded-full bg-gold/20 flex items-center justify-center">
                       <User className="h-4 w-4 text-gold" />
@@ -85,7 +85,7 @@ const Navbar: React.FC = () => {
                     <div className="absolute right-0 mt-2 w-52 bg-white rounded-xl shadow-lg py-2 z-50 border border-gray-200 overflow-hidden">
                       <Link
                         to="/profile"
-                        className="flex items-center gap-2 px-4 py-2.5 text-sm text-white/90 hover:bg-white/10 hover:text-gold transition-colors"
+                        className="flex items-center gap-2 px-4 py-2.5 text-sm text-charcoal hover:bg-pale-emerald hover:text-deep-emerald transition-colors"
                         onClick={() => setIsProfileMenuOpen(false)}
                       >
                         <Settings className="h-4 w-4 text-gray-500" />
@@ -104,16 +104,16 @@ const Navbar: React.FC = () => {
               </div>
             ) : (
               <div className="flex items-center gap-2">
-                <span className="rounded-full bg-[#E8F6FC] px-3 py-2 text-sm font-medium text-[#123B7A]">Demo</span>
+                <span className="rounded-full bg-pale-emerald px-3 py-2 text-sm font-medium text-deep-emerald">Demo</span>
                 <Link
                   to="/login"
-                  className="px-3 py-2 font-medium text-[#123B7A]/80 hover:bg-[#E8F6FC]"
+                  className="px-3 py-2 font-medium text-deep-emerald/80 hover:bg-pale-emerald"
                 >
                   Login
                 </Link>
                 <Link
                   to="/register"
-                  className="rounded-lg bg-[#123B7A] px-4 py-2 font-medium text-white hover:bg-[#0D2D5E]"
+                  className="rounded-lg bg-primary px-4 py-2 font-medium text-white hover:bg-dark-green"
                 >
                   Sign Up
                 </Link>
@@ -125,7 +125,7 @@ const Navbar: React.FC = () => {
           <div className="md:hidden">
             <button
               onClick={() => setIsMenuOpen(!isMenuOpen)}
-              className="p-2 rounded-lg text-[#123B7A] hover:bg-[#E8F6FC] transition-colors"
+              className="p-2 rounded-lg text-deep-emerald hover:bg-pale-emerald transition-colors"
               aria-label="Toggle menu"
             >
               {isMenuOpen ? <X className="h-6 w-6" /> : <Menu className="h-6 w-6" />}
@@ -135,51 +135,51 @@ const Navbar: React.FC = () => {
 
         {/* Mobile Navigation */}
         {isMenuOpen && (
-          <div className="md:hidden py-4 border-t border-[#DCE7F0] bg-white">
+          <div className="md:hidden py-4 border-t border-light-border bg-white">
             <div className="flex flex-col gap-1">
-              <Link to="/" className="flex items-center gap-2 px-4 py-3 rounded-lg text-[#123B7A] hover:bg-[#E8F6FC]">
+              <Link to="/" className="flex items-center gap-2 px-4 py-3 rounded-lg text-deep-emerald hover:bg-pale-emerald">
                 <Home className="h-4 w-4" />
                 <span>Home</span>
               </Link>
-              <Link to="/properties" className="flex items-center gap-2 px-4 py-3 rounded-lg text-[#123B7A] hover:bg-[#E8F6FC]" onClick={() => setIsMenuOpen(false)}>
+              <Link to="/properties" className="flex items-center gap-2 px-4 py-3 rounded-lg text-deep-emerald hover:bg-pale-emerald" onClick={() => setIsMenuOpen(false)}>
                 <Search className="h-4 w-4" />
                 <span>Properties</span>
               </Link>
-              <Link to="/properties/map" className="flex items-center gap-2 px-4 py-3 rounded-lg text-[#123B7A] hover:bg-[#E8F6FC]" onClick={() => setIsMenuOpen(false)}>
+              <Link to="/properties/map" className="flex items-center gap-2 px-4 py-3 rounded-lg text-deep-emerald hover:bg-pale-emerald" onClick={() => setIsMenuOpen(false)}>
                 <Map className="h-4 w-4" />
                 <span>Map View</span>
               </Link>
-              <Link to="/about" className="flex items-center gap-2 px-4 py-3 rounded-lg text-[#123B7A] hover:bg-[#E8F6FC]" onClick={() => setIsMenuOpen(false)}>
+              <Link to="/about" className="flex items-center gap-2 px-4 py-3 rounded-lg text-deep-emerald hover:bg-pale-emerald" onClick={() => setIsMenuOpen(false)}>
                 <Info className="h-4 w-4" />
                 <span>About Us</span>
               </Link>
-              <Link to="/contact" className="flex items-center gap-2 px-4 py-3 rounded-lg text-[#123B7A] hover:bg-[#E8F6FC]" onClick={() => setIsMenuOpen(false)}>
+              <Link to="/contact" className="flex items-center gap-2 px-4 py-3 rounded-lg text-deep-emerald hover:bg-pale-emerald" onClick={() => setIsMenuOpen(false)}>
                 <Mail className="h-4 w-4" />
                 <span>Contact</span>
               </Link>
               {user && user.role !== 'admin' && (
-                <Link to="/dashboard" className="flex items-center gap-2 px-4 py-3 rounded-lg text-[#123B7A] hover:bg-[#E8F6FC]" onClick={() => setIsMenuOpen(false)}>
+                <Link to="/dashboard" className="flex items-center gap-2 px-4 py-3 rounded-lg text-deep-emerald hover:bg-pale-emerald" onClick={() => setIsMenuOpen(false)}>
                   <User className="h-4 w-4" />
                   <span>Dashboard</span>
                 </Link>
               )}
               {user && (
-                <Link to="/messages" className="flex items-center gap-2 px-4 py-3 rounded-lg text-[#123B7A] hover:bg-[#E8F6FC]" onClick={() => setIsMenuOpen(false)}>
+                <Link to="/messages" className="flex items-center gap-2 px-4 py-3 rounded-lg text-deep-emerald hover:bg-pale-emerald" onClick={() => setIsMenuOpen(false)}>
                   <MessageSquare className="h-4 w-4" />
                   <span>Messages</span>
                 </Link>
               )}
-              <Link to="/media-demo" className="flex items-center gap-2 px-4 py-3 rounded-lg text-[#123B7A] hover:bg-[#E8F6FC]" onClick={() => setIsMenuOpen(false)}>
+              <Link to="/media-demo" className="flex items-center gap-2 px-4 py-3 rounded-lg text-deep-emerald hover:bg-pale-emerald" onClick={() => setIsMenuOpen(false)}>
                 <Camera className="h-4 w-4" />
                 <span>Media</span>
               </Link>
               {user && user.role !== 'admin' ? (
                 <>
-                  <Link to="/profile" className="flex items-center gap-2 px-4 py-3 rounded-lg text-[#123B7A] hover:bg-[#E8F6FC]" onClick={() => setIsMenuOpen(false)}>
+                  <Link to="/profile" className="flex items-center gap-2 px-4 py-3 rounded-lg text-deep-emerald hover:bg-pale-emerald" onClick={() => setIsMenuOpen(false)}>
                     <Settings className="h-4 w-4" />
                     <span>Profile</span>
                   </Link>
-                  <button onClick={() => { handleLogout(); setIsMenuOpen(false); }} className="flex items-center gap-2 px-4 py-3 rounded-lg text-left text-[#123B7A] hover:bg-[#E8F6FC]">
+                  <button onClick={() => { handleLogout(); setIsMenuOpen(false); }} className="flex items-center gap-2 px-4 py-3 rounded-lg text-left text-deep-emerald hover:bg-pale-emerald">
                     <LogOut className="h-4 w-4" />
                     <span>Logout</span>
                   </button>
@@ -187,10 +187,10 @@ const Navbar: React.FC = () => {
               ) : (
                 <>
                   <p className="px-4 py-3 text-sm text-gray-500">Demo accounts are stored only in this browser session.</p>
-                  <Link to="/login" className="flex items-center gap-2 px-4 py-3 rounded-lg text-[#123B7A] hover:bg-[#E8F6FC]" onClick={() => setIsMenuOpen(false)}>
+                  <Link to="/login" className="flex items-center gap-2 px-4 py-3 rounded-lg text-deep-emerald hover:bg-pale-emerald" onClick={() => setIsMenuOpen(false)}>
                     Login
                   </Link>
-                  <Link to="/register" className="mx-4 mt-2 py-3 rounded-lg bg-[#123B7A] text-white text-center hover:bg-[#0D2D5E] transition-colors" onClick={() => setIsMenuOpen(false)}>
+                  <Link to="/register" className="mx-4 mt-2 py-3 rounded-lg bg-primary text-white text-center hover:bg-dark-green transition-colors" onClick={() => setIsMenuOpen(false)}>
                     Sign Up
                   </Link>
                 </>

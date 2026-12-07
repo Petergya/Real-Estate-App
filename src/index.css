@@ -2,10 +2,345 @@
 @tailwind components;
 @tailwind utilities;
 
+:root {
+  --hp-dark-coffee: 43 26 20;
+  --hp-light-coffee: 168 121 85;
+  --hp-latte-beige: 216 191 168;
+  --hp-warm-cream: 247 243 238;
+  --hp-pure-white: 255 255 255;
+  --hp-espresso: 48 41 35;
+  --hp-secondary-text: 129 117 109;
+  --hp-light-border: 233 225 217;
+  --hp-success-green: 35 134 91;
+  --hp-error-red: 199 71 71;
+}
+
+svg.lucide {
+  transform-origin: center;
+  transition: scale 220ms ease, color 220ms ease;
+}
+
+svg.lucide:hover {
+  color: rgb(var(--hp-light-coffee));
+}
+
+a:hover svg.lucide,
+a:focus-visible svg.lucide,
+button:hover svg.lucide,
+button:focus-visible svg.lucide,
+.group:hover svg.lucide,
+.group:focus-within svg.lucide,
+svg.lucide:hover {
+  scale: 1.08;
+}
+
+a:hover svg.lucide,
+a:focus-visible svg.lucide,
+button:hover svg.lucide,
+button:focus-visible svg.lucide {
+  color: inherit;
+}
+
 @layer base {
   body {
-    @apply bg-white text-paragraph;
+    @apply bg-warm-ivory text-charcoal;
   }
+
+  a,
+  button,
+  input,
+  select,
+  textarea {
+    transition-duration: 180ms;
+    transition-timing-function: ease;
+  }
+}
+
+button:not(:disabled) {
+  transition:
+    background-color 180ms ease,
+    border-color 180ms ease,
+    color 180ms ease,
+    filter 180ms ease,
+    opacity 180ms ease,
+    box-shadow 220ms ease,
+    transform 180ms ease,
+    scale 180ms ease,
+    translate 180ms ease;
+}
+
+button:not(:disabled):hover {
+  filter: brightness(0.96);
+  scale: 1;
+  translate: 0 -1px;
+  box-shadow: 0 6px 16px rgb(var(--hp-dark-coffee) / 0.16);
+}
+
+button:not(:disabled):active {
+  filter: brightness(0.9);
+  scale: 1;
+  translate: 0 0;
+  box-shadow: 0 2px 6px rgb(var(--hp-dark-coffee) / 0.2);
+}
+
+button:focus-visible,
+a:focus-visible {
+  outline: 2px solid rgb(var(--hp-light-coffee));
+  outline-offset: 2px;
+}
+
+a[class*="bg-"],
+a[class*="border-"] {
+  transition:
+    background-color 220ms ease,
+    border-color 220ms ease,
+    box-shadow 220ms ease,
+    color 220ms ease,
+    filter 220ms ease,
+    translate 220ms ease;
+}
+
+a[class*="bg-"]:hover,
+a[class*="border-"]:hover,
+a[class*="bg-"]:focus-visible,
+a[class*="border-"]:focus-visible {
+  filter: brightness(0.96);
+  translate: 0 -1px;
+  box-shadow: 0 6px 16px rgb(var(--hp-dark-coffee) / 0.16);
+}
+
+a[class*="bg-"]:active,
+a[class*="border-"]:active {
+  filter: brightness(0.9);
+  translate: 0 0;
+  box-shadow: 0 2px 6px rgb(var(--hp-dark-coffee) / 0.2);
+}
+
+/* Keep role-specific button colors consistent without removing action/status variants. */
+:is(button:not(:disabled), a)[class~="bg-primary"],
+:is(button:not(:disabled), a)[class~="bg-navy"],
+:is(button:not(:disabled), a)[class~="bg-deep-emerald"],
+:is(button:not(:disabled), a)[class~="bg-deep-navy"],
+:is(button:not(:disabled), a)[class~="bg-midnight-navy"] {
+  background-color: rgb(var(--hp-dark-coffee));
+  border-color: rgb(var(--hp-dark-coffee));
+  color: rgb(var(--hp-pure-white));
+}
+
+:is(button:not(:disabled), a)[class~="bg-primary"]:hover,
+:is(button:not(:disabled), a)[class~="bg-primary"]:focus-visible,
+:is(button:not(:disabled), a)[class~="bg-navy"]:hover,
+:is(button:not(:disabled), a)[class~="bg-navy"]:focus-visible,
+:is(button:not(:disabled), a)[class~="bg-deep-emerald"]:hover,
+:is(button:not(:disabled), a)[class~="bg-deep-emerald"]:focus-visible,
+:is(button:not(:disabled), a)[class~="bg-deep-navy"]:hover,
+:is(button:not(:disabled), a)[class~="bg-deep-navy"]:focus-visible,
+:is(button:not(:disabled), a)[class~="bg-midnight-navy"]:hover,
+:is(button:not(:disabled), a)[class~="bg-midnight-navy"]:focus-visible {
+  background-color: rgb(var(--hp-light-coffee));
+  border-color: rgb(var(--hp-light-coffee));
+  color: rgb(var(--hp-pure-white));
+}
+
+:is(button:not(:disabled), a)[class~="bg-secondary"],
+:is(button:not(:disabled), a)[class~="bg-accent"],
+:is(button:not(:disabled), a)[class~="bg-fresh-emerald"],
+:is(button:not(:disabled), a)[class~="bg-dark-green"],
+:is(button:not(:disabled), a)[class~="bg-gold"],
+:is(button:not(:disabled), a)[class~="bg-copper"],
+:is(button:not(:disabled), a)[class~="bg-soft-gold"],
+:is(button:not(:disabled), a)[class~="bg-slate-700"],
+:is(button:not(:disabled), a)[class~="bg-slate-700/50"],
+:is(button:not(:disabled), a)[class~="bg-purple-600"],
+:is(button:not(:disabled), a)[class~="bg-amber-500"],
+:is(button:not(:disabled), a)[class~="bg-orange-500"],
+:is(button:not(:disabled), a)[class~="bg-gray-500"],
+:is(button:not(:disabled), a)[class~="bg-gray-600"] {
+  background-color: rgb(var(--hp-light-coffee));
+  border-color: rgb(var(--hp-light-coffee));
+  color: rgb(var(--hp-pure-white));
+}
+
+:is(button:not(:disabled), a)[class~="bg-secondary"]:hover,
+:is(button:not(:disabled), a)[class~="bg-secondary"]:focus-visible,
+:is(button:not(:disabled), a)[class~="bg-accent"]:hover,
+:is(button:not(:disabled), a)[class~="bg-accent"]:focus-visible,
+:is(button:not(:disabled), a)[class~="bg-fresh-emerald"]:hover,
+:is(button:not(:disabled), a)[class~="bg-fresh-emerald"]:focus-visible,
+:is(button:not(:disabled), a)[class~="bg-dark-green"]:hover,
+:is(button:not(:disabled), a)[class~="bg-dark-green"]:focus-visible,
+:is(button:not(:disabled), a)[class~="bg-gold"]:hover,
+:is(button:not(:disabled), a)[class~="bg-gold"]:focus-visible,
+:is(button:not(:disabled), a)[class~="bg-copper"]:hover,
+:is(button:not(:disabled), a)[class~="bg-copper"]:focus-visible,
+:is(button:not(:disabled), a)[class~="bg-soft-gold"]:hover,
+:is(button:not(:disabled), a)[class~="bg-soft-gold"]:focus-visible,
+:is(button:not(:disabled), a)[class~="bg-slate-700"]:hover,
+:is(button:not(:disabled), a)[class~="bg-slate-700"]:focus-visible,
+:is(button:not(:disabled), a)[class~="bg-slate-700/50"]:hover,
+:is(button:not(:disabled), a)[class~="bg-slate-700/50"]:focus-visible,
+:is(button:not(:disabled), a)[class~="bg-purple-600"]:hover,
+:is(button:not(:disabled), a)[class~="bg-purple-600"]:focus-visible,
+:is(button:not(:disabled), a)[class~="bg-amber-500"]:hover,
+:is(button:not(:disabled), a)[class~="bg-amber-500"]:focus-visible,
+:is(button:not(:disabled), a)[class~="bg-orange-500"]:hover,
+:is(button:not(:disabled), a)[class~="bg-orange-500"]:focus-visible,
+:is(button:not(:disabled), a)[class~="bg-gray-500"]:hover,
+:is(button:not(:disabled), a)[class~="bg-gray-500"]:focus-visible,
+:is(button:not(:disabled), a)[class~="bg-gray-600"]:hover,
+:is(button:not(:disabled), a)[class~="bg-gray-600"]:focus-visible {
+  background-color: rgb(var(--hp-dark-coffee));
+  border-color: rgb(var(--hp-dark-coffee));
+  color: rgb(var(--hp-pure-white));
+}
+
+button[class*="border-"],
+a[class*="border-"]:not([class*="bg-white"]),
+button[class*="bg-white"] {
+  background-color: rgb(var(--hp-pure-white));
+  border-color: rgb(var(--hp-dark-coffee));
+  color: rgb(var(--hp-dark-coffee));
+}
+
+button:not(:disabled)[class*="border-"]:hover,
+button:not(:disabled)[class*="border-"]:focus-visible,
+a[class*="border-"]:not([class*="bg-white"]):hover,
+a[class*="border-"]:not([class*="bg-white"]):focus-visible,
+button:not(:disabled)[class*="bg-white"]:hover,
+button:not(:disabled)[class*="bg-white"]:focus-visible {
+  background-color: rgb(var(--hp-dark-coffee));
+  border-color: rgb(var(--hp-dark-coffee));
+  color: rgb(var(--hp-pure-white));
+}
+
+:is(button, a)[class*="bg-primary"] svg.lucide,
+:is(button, a)[class*="bg-navy"] svg.lucide,
+:is(button, a)[class*="bg-secondary"] svg.lucide,
+:is(button, a)[class*="bg-accent"] svg.lucide,
+:is(button, a)[class*="bg-dark-green"] svg.lucide,
+:is(button, a)[class*="bg-gold"] svg.lucide,
+button[class*="border-"] svg.lucide,
+button[class*="bg-white"] svg.lucide {
+  color: inherit;
+}
+
+.hero-search-control {
+  background-color: transparent;
+  border-color: rgb(var(--hp-pure-white) / 0.72);
+  color: rgb(var(--hp-pure-white));
+}
+
+.hero-search-control::placeholder {
+  color: rgb(var(--hp-pure-white) / 0.82);
+  opacity: 1;
+}
+
+.hero-search-control:hover:not(:disabled) {
+  background-color: rgb(var(--hp-dark-coffee) / 0.38);
+  border-color: rgb(var(--hp-latte-beige));
+  color: rgb(var(--hp-pure-white));
+}
+
+.hero-search-control[aria-pressed="true"] {
+  background-color: transparent;
+  border-color: rgb(var(--hp-latte-beige));
+  color: rgb(var(--hp-latte-beige));
+}
+
+.hero-search-control:focus-visible {
+  background-color: transparent;
+  outline: 2px solid rgb(var(--hp-latte-beige));
+  outline-offset: 2px;
+}
+
+.hero-search-control:hover svg.lucide,
+.hero-search-control:focus-visible svg.lucide {
+  color: rgb(var(--hp-latte-beige));
+}
+
+@media (prefers-reduced-motion: reduce) {
+  a,
+  button,
+  input,
+  select,
+  textarea {
+    transition-duration: 0s;
+  }
+
+  button:not(:disabled) {
+    transition-duration: 0s;
+  }
+
+  a[class*="bg-"],
+  a[class*="border-"] {
+    transition-duration: 0s;
+  }
+
+  button:not(:disabled):hover,
+  button:not(:disabled):active {
+    filter: none;
+    scale: 1;
+    translate: none;
+    box-shadow: none;
+  }
+
+  a[class*="bg-"]:hover,
+  a[class*="border-"]:hover,
+  a[class*="bg-"]:active,
+  a[class*="border-"]:active {
+    filter: none;
+    translate: none;
+    box-shadow: none;
+  }
+
+  svg.lucide {
+    transition: none;
+  }
+
+  a:hover svg.lucide,
+  a:focus-visible svg.lucide,
+  button:hover svg.lucide,
+  button:focus-visible svg.lucide,
+  .group:hover svg.lucide,
+  .group:focus-within svg.lucide,
+  svg.lucide:hover {
+    scale: 1;
+  }
+}
+
+.admin-dashboard > aside .text-slate-400 {
+  color: rgba(255, 255, 255, 0.8);
+}
+
+.admin-dashboard > aside .text-slate-500 {
+  color: rgba(255, 255, 255, 0.8);
+}
+
+.admin-dashboard main .text-white {
+  color: rgb(var(--hp-espresso));
+}
+
+.admin-dashboard main [class*="bg-slate-700"] .text-white,
+.admin-dashboard main [class*="bg-slate-800"] .text-white,
+.admin-dashboard main [class*="bg-slate-900"] .text-white {
+  color: rgb(var(--hp-pure-white));
+}
+
+.admin-dashboard main [class*="bg-slate-"] .text-gold,
+.admin-dashboard main [class*="bg-slate-"] .text-slate-400,
+.admin-dashboard main [class*="bg-slate-"] .text-slate-500 {
+  color: rgb(var(--hp-latte-beige));
+}
+
+.admin-dashboard main [class*="bg-slate-"] input::placeholder,
+.admin-dashboard main [class*="bg-slate-"] textarea::placeholder {
+  color: rgb(var(--hp-latte-beige));
+  opacity: 1;
+}
+
+.admin-dashboard main button.text-white,
+.admin-dashboard main a.text-white {
+  color: rgb(var(--hp-pure-white));
 }
 
 /* Stagger animation delays for landing page */

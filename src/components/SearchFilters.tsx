@@ -6,11 +6,13 @@ import { useAuth } from '../contexts/AuthContext';
 interface SearchFiltersProps {
   onSearch: (filters: PropertyFilters) => void;
   initialFilters?: PropertyFilters;
+  variant?: 'default' | 'hero';
 }
 
-const SearchFilters: React.FC<SearchFiltersProps> = ({ onSearch, initialFilters }) => {
+const SearchFilters: React.FC<SearchFiltersProps> = ({ onSearch, initialFilters, variant = 'default' }) => {
   const navigate = useNavigate();
   const { user } = useAuth();
+  const isHero = variant === 'hero';
   const [filters, setFilters] = useState<PropertyFilters>({
     search: initialFilters?.search || '',
     location: initialFilters?.location || '',
@@ -30,6 +32,16 @@ const SearchFilters: React.FC<SearchFiltersProps> = ({ onSearch, initialFilters 
 
   const [showAdvanced, setShowAdvanced] = useState(false);
   const [selectedAmenities, setSelectedAmenities] = useState<string[]>(initialFilters?.amenities || []);
+
+  const controlClassName = (heroClassName: string, defaultClassName: string) =>
+    isHero ? `hero-search-control ${heroClassName}` : defaultClassName;
+  const quickFilterClassName = (selected: boolean, defaultSelectedClassName: string) =>
+    isHero
+      ? `hero-search-control border rounded-full bg-transparent px-3 py-1 text-sm ${selected ? 'text-latte-beige' : 'text-white'}`
+      : `px-3 py-1 rounded-full text-sm transition-colors ${selected
+        ? defaultSelectedClassName
+        : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
+      }`;
 
   const amenityOptions = [
     'Swimming Pool', 'Gym', '24/7 Security', 'Generator', 'Elevator',
@@ -86,51 +98,73 @@ const SearchFilters: React.FC<SearchFiltersProps> = ({ onSearch, initialFilters 
   );
 
   return (
-    <div className={`rounded-lg shadow-md p-6 transition-all duration-300 ${showAdvanced
-        ? 'bg-[#E8F6FC]/30 backdrop-blur-sm border border-[#DCE7F0]/40'
-        : 'bg-[#E8F6FC]/30 backdrop-blur-sm border border-[#DCE7F0]/40'
-      }`}>
+    <div className={isHero
+      ? 'rounded-lg bg-transparent p-6'
+      : 'rounded-lg shadow-md p-6 transition-all duration-300 bg-pale-emerald/30 backdrop-blur-sm border border-light-border/40'
+    }>
       {/* Basic Search */}
       <div className={`grid grid-cols-1 md:grid-cols-4 gap-4 mb-4 ${showAdvanced ? 'opacity-0 h-0 invisible' : 'opacity-100 h-auto visible'}`}>
         <div className="md:col-span-2">
-          <div className="relative">
-            <Search className="absolute left-3 top-1/4 transform -translate-y-1/2 text-[#123B7A] h-5 w-5" />
+          <div className="relative group">
+            <Search className={`absolute left-3 top-1/4 transform -translate-y-1/2 h-5 w-5 ${isHero
+              ? 'text-white/90 group-hover:text-latte-beige group-focus-within:text-latte-beige'
+              : 'text-deep-emerald'
+            }`} />
             <input
               type="text"
               name="search"
               value={filters.search}
               onChange={handleInputChange}
               placeholder="Search properties, locations..."
-              className="w-full pl-10 pr-4 py-2 border border-[#DCE7F0] rounded-md focus:ring-2 focus:ring-[#00B8D9] focus:border-transparent text-[#14243A] bg-white placeholder-gray-500"
+              className={controlClassName(
+                'w-full pl-10 pr-4 py-2 border rounded-md focus:ring-2 focus:ring-latte-beige focus:border-latte-beige text-white bg-transparent placeholder-white/80',
+                'w-full pl-10 pr-4 py-2 border border-light-border rounded-md focus:ring-2 focus:ring-fresh-emerald focus:border-transparent text-charcoal bg-white placeholder-gray-500'
+              )}
             />
           </div>
         </div>
 
         <div>
-          <div className="relative">
-            <MapPin className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 h-5 w-5" />
+          <div className="relative group">
+            <MapPin className={`absolute left-3 top-1/2 transform -translate-y-1/2 h-5 w-5 ${isHero
+              ? 'text-white/90 group-hover:text-latte-beige group-focus-within:text-latte-beige'
+              : 'text-gray-400'
+            }`} />
             <input
               type="text"
               name="location"
               value={filters.location}
               onChange={handleInputChange}
               placeholder="Location"
-              className="w-full pl-10 pr-4 py-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-gold focus:border-transparent text-gray-800 placeholder-gray-500"
+              className={controlClassName(
+                'w-full pl-10 pr-4 py-2 border rounded-md focus:ring-2 focus:ring-latte-beige focus:border-latte-beige text-white bg-transparent placeholder-white/80',
+                'w-full pl-10 pr-4 py-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-gold focus:border-transparent text-gray-800 placeholder-gray-500'
+              )}
             />
           </div>
         </div>
 
         <div className="flex space-x-2">
           <button
+            type="button"
             onClick={handleSearch}
-            className="flex-1 bg-[#00B8D9] text-white py-2 px-4 rounded-md hover:bg-[#0D2D5E] transition-colors flex items-center justify-center"
+            className={controlClassName(
+              'group flex-1 border rounded-md bg-transparent py-2 px-4 text-white flex items-center justify-center',
+              'flex-1 bg-primary text-white py-2 px-4 rounded-md hover:bg-dark-green transition-colors flex items-center justify-center'
+            )}
           >
             <Search className="h-4 w-4 mr-2" />
             Search
           </button>
           <button
+            type="button"
             onClick={() => setShowAdvanced(!showAdvanced)}
-            className="px-4 py-2 border border-gray-300 rounded-md hover:bg-gray-50 transition-colors flex items-center"
+            className={controlClassName(
+              'group border rounded-md bg-transparent px-4 py-2 text-white flex items-center',
+              'px-4 py-2 border border-gray-300 rounded-md hover:bg-gray-50 transition-colors flex items-center'
+            )}
+            aria-label="Toggle advanced filters"
+            aria-expanded={showAdvanced}
           >
             <Filter className="h-4 w-4" />
           </button>
@@ -140,79 +174,72 @@ const SearchFilters: React.FC<SearchFiltersProps> = ({ onSearch, initialFilters 
       {/* Quick Filters */}
       <div className={`flex flex-wrap gap-2 mb-4 ${showAdvanced ? 'opacity-0 h-0 invisible' : 'opacity-100 h-auto visible'}`}>
         <button
+          type="button"
           onClick={() => {
             setFilters(prev => ({ ...prev, type: prev.type === 'apartment' ? '' : 'apartment' }));
           }}
-          className={`px-3 py-1 rounded-full text-sm transition-colors ${filters.type === 'apartment'
-              ? 'bg-light/70 text-accent border border-primary/50'
-              : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
-            }`}
+          className={quickFilterClassName(filters.type === 'apartment', 'bg-light/70 text-accent border border-primary/50')}
+          aria-pressed={filters.type === 'apartment'}
         >
           Apartments
         </button>
         <button
+          type="button"
           onClick={() => {
             setFilters(prev => ({ ...prev, type: prev.type === 'house' ? '' : 'house' }));
           }}
-          className={`px-3 py-1 rounded-full text-sm transition-colors ${filters.type === 'house'
-              ? 'bg-light/70 text-accent border border-primary/50'
-              : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
-            }`}
+          className={quickFilterClassName(filters.type === 'house', 'bg-light/70 text-accent border border-primary/50')}
+          aria-pressed={filters.type === 'house'}
         >
           Houses
         </button>
         <button
+          type="button"
           onClick={() => {
             setFilters(prev => ({ ...prev, type: prev.type === 'land' ? '' : 'land' }));
           }}
-          className={`px-3 py-1 rounded-full text-sm transition-colors ${filters.type === 'land'
-              ? 'bg-light/70 text-accent border border-primary/50'
-              : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
-            }`}
+          className={quickFilterClassName(filters.type === 'land', 'bg-light/70 text-accent border border-primary/50')}
+          aria-pressed={filters.type === 'land'}
         >
           Land
         </button>
         <button
+          type="button"
           onClick={() => {
             setFilters(prev => ({ ...prev, type: prev.type === 'commercial' ? '' : 'commercial' }));
           }}
-          className={`px-3 py-1 rounded-full text-sm transition-colors ${filters.type === 'commercial'
-              ? 'bg-light/70 text-accent border border-primary/50'
-              : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
-            }`}
+          className={quickFilterClassName(filters.type === 'commercial', 'bg-light/70 text-accent border border-primary/50')}
+          aria-pressed={filters.type === 'commercial'}
         >
           Commercial
         </button>
         <button
+          type="button"
           onClick={() => {
             setFilters(prev => ({ ...prev, status: prev.status === 'for-sale' ? '' : 'for-sale' }));
           }}
-          className={`px-3 py-1 rounded-full text-sm transition-colors ${filters.status === 'for-sale'
-              ? 'bg-gold/15 text-navy border border-gold/50'
-              : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
-            }`}
+          className={quickFilterClassName(filters.status === 'for-sale', 'bg-gold/15 text-navy border border-gold/50')}
+          aria-pressed={filters.status === 'for-sale'}
         >
           For Sale
         </button>
         <button
+          type="button"
           onClick={() => {
             setFilters(prev => ({ ...prev, status: prev.status === 'for-rent' ? '' : 'for-rent' }));
           }}
-          className={`px-3 py-1 rounded-full text-sm transition-colors ${filters.status === 'for-rent'
-              ? 'bg-light/70 text-accent border border-primary/50'
-              : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
-            }`}
+          className={quickFilterClassName(filters.status === 'for-rent', 'bg-light/70 text-accent border border-primary/50')}
+          aria-pressed={filters.status === 'for-rent'}
         >
           For Rent
         </button>
         <button
+          type="button"
           onClick={() => {
             setFilters(prev => ({ ...prev, furnished: prev.furnished === 'true' ? '' : 'true' }));
           }}
-          className={`px-3 py-1 rounded-full text-sm transition-colors ${filters.furnished === 'true'
-              ? 'bg-purple-100 text-purple-800 border border-purple-300'
-              : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
-            }`}
+          className={quickFilterClassName(filters.furnished === 'true', 'bg-purple-100 text-purple-800 border border-purple-300')}
+          aria-pressed={filters.furnished === 'true'}
         >
           Furnished
         </button>
@@ -227,14 +254,17 @@ const SearchFilters: React.FC<SearchFiltersProps> = ({ onSearch, initialFilters 
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
               <div>
                 <label className="text-sm text-gray-200 mb-1 flex items-center gap-1">
-                  <Home className="h-4 w-4 mr-1 text-light" />
+                  <Home className="h-4 w-4 mr-1 text-pure-white" />
                   Property Type
                 </label>
                 <select
                   name="type"
                   value={filters.type}
                   onChange={handleInputChange}
-                  className="w-full px-3 py-2 border rounded-md focus:ring-2 focus:ring-gold focus:border-transparent bg-black/30 border-gray-100/30 text-white"
+                  className={controlClassName(
+                    'w-full px-3 py-2 border rounded-md focus:ring-2 focus:ring-latte-beige focus:border-latte-beige bg-transparent text-white',
+                    'w-full px-3 py-2 border rounded-md focus:ring-2 focus:ring-gold focus:border-transparent bg-black/30 border-gray-100/30 text-white'
+                  )}
                 >
                   <option className="text-black" value="">All Types</option>
                   <option className="text-black" value="apartment">Apartment</option>
@@ -250,7 +280,10 @@ const SearchFilters: React.FC<SearchFiltersProps> = ({ onSearch, initialFilters 
                   name="status"
                   value={filters.status}
                   onChange={handleInputChange}
-                  className="w-full px-3 py-2 border rounded-md focus:ring-2 focus:ring-gold focus:border-transparent bg-black/30 border-gray-100/30 text-white"
+                  className={controlClassName(
+                    'w-full px-3 py-2 border rounded-md focus:ring-2 focus:ring-latte-beige focus:border-latte-beige bg-transparent text-white',
+                    'w-full px-3 py-2 border rounded-md focus:ring-2 focus:ring-gold focus:border-transparent bg-black/30 border-gray-100/30 text-white'
+                  )}
                 >
                   <option className="text-black" value="">All</option>
                   <option className="text-black" value="for-sale">For Sale</option>
@@ -264,7 +297,10 @@ const SearchFilters: React.FC<SearchFiltersProps> = ({ onSearch, initialFilters 
                   name="furnished"
                   value={filters.furnished}
                   onChange={handleInputChange}
-                  className="w-full px-3 py-2 border rounded-md focus:ring-2 focus:ring-gold focus:border-transparent bg-black/30 border-gray-100/30 text-white"
+                  className={controlClassName(
+                    'w-full px-3 py-2 border rounded-md focus:ring-2 focus:ring-latte-beige focus:border-latte-beige bg-transparent text-white',
+                    'w-full px-3 py-2 border rounded-md focus:ring-2 focus:ring-gold focus:border-transparent bg-black/30 border-gray-100/30 text-white'
+                  )}
                 >
                   <option className="text-black" value="">Any</option>
                   <option className="text-black" value="true">Furnished</option>
@@ -281,28 +317,34 @@ const SearchFilters: React.FC<SearchFiltersProps> = ({ onSearch, initialFilters 
               <div>
                 <label className="block text-sm text-gray-200 mb-1">Min Price</label>
                 <div className="relative">
-                  <DollarSign className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 h-4 w-4" />
+                  <DollarSign className={`absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 ${isHero ? 'text-white/90' : 'text-gray-400'}`} />
                   <input
                     type="number"
                     name="minPrice"
                     value={filters.minPrice}
                     onChange={handleInputChange}
                     placeholder="0"
-                    className="w-full pl-9 pr-3 py-2 border rounded-md focus:ring-2 focus:ring-gold focus:border-transparent bg-black/30 border-gray-100/30 text-white placeholder-gray-400"
+                    className={controlClassName(
+                      'w-full pl-9 pr-3 py-2 border rounded-md focus:ring-2 focus:ring-latte-beige focus:border-latte-beige bg-transparent text-white placeholder-white/80',
+                      'w-full pl-9 pr-3 py-2 border rounded-md focus:ring-2 focus:ring-gold focus:border-transparent bg-black/30 border-gray-100/30 text-white placeholder-gray-400'
+                    )}
                   />
                 </div>
               </div>
               <div>
                 <label className="block text-sm text-gray-200 mb-1">Max Price</label>
                 <div className="relative">
-                  <DollarSign className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 h-4 w-4" />
+                  <DollarSign className={`absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 ${isHero ? 'text-white/90' : 'text-gray-400'}`} />
                   <input
                     type="number"
                     name="maxPrice"
                     value={filters.maxPrice}
                     onChange={handleInputChange}
                     placeholder="1000000"
-                    className="w-full pl-9 pr-3 py-2 border rounded-md focus:ring-2 focus:ring-gold focus:border-transparent bg-black/30 border-gray-100/30 text-white placeholder-gray-400"
+                    className={controlClassName(
+                      'w-full pl-9 pr-3 py-2 border rounded-md focus:ring-2 focus:ring-latte-beige focus:border-latte-beige bg-transparent text-white placeholder-white/80',
+                      'w-full pl-9 pr-3 py-2 border rounded-md focus:ring-2 focus:ring-gold focus:border-transparent bg-black/30 border-gray-100/30 text-white placeholder-gray-400'
+                    )}
                   />
                 </div>
               </div>
@@ -316,12 +358,15 @@ const SearchFilters: React.FC<SearchFiltersProps> = ({ onSearch, initialFilters 
               <div>
                 <label className="block text-sm text-gray-200 mb-1">Bedrooms</label>
                 <div className="relative">
-                  <Bed className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 h-4 w-4" />
+                  <Bed className={`absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 ${isHero ? 'text-white/90' : 'text-gray-400'}`} />
                   <select
                     name="bedrooms"
                     value={filters.bedrooms}
                     onChange={handleInputChange}
-                    className="w-full pl-9 pr-3 py-2 border rounded-md focus:ring-2 focus:ring-gold focus:border-transparent bg-black/30 border-gray-100/30 text-white"
+                    className={controlClassName(
+                      'w-full pl-9 pr-3 py-2 border rounded-md focus:ring-2 focus:ring-latte-beige focus:border-latte-beige bg-transparent text-white',
+                      'w-full pl-9 pr-3 py-2 border rounded-md focus:ring-2 focus:ring-gold focus:border-transparent bg-black/30 border-gray-100/30 text-white'
+                    )}
                   >
                     <option className="text-black" value="">Any</option>
                     <option className="text-black" value="1">1+</option>
@@ -336,12 +381,15 @@ const SearchFilters: React.FC<SearchFiltersProps> = ({ onSearch, initialFilters 
               <div>
                 <label className="block text-sm text-gray-200 mb-1">Bathrooms</label>
                 <div className="relative">
-                  <Bath className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 h-4 w-4" />
+                  <Bath className={`absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 ${isHero ? 'text-white/90' : 'text-gray-400'}`} />
                   <select
                     name="bathrooms"
                     value={filters.bathrooms}
                     onChange={handleInputChange}
-                    className="w-full pl-9 pr-3 py-2 border rounded-md focus:ring-2 focus:ring-gold focus:border-transparent bg-black/30 border-gray-100/30 text-white"
+                    className={controlClassName(
+                      'w-full pl-9 pr-3 py-2 border rounded-md focus:ring-2 focus:ring-latte-beige focus:border-latte-beige bg-transparent text-white',
+                      'w-full pl-9 pr-3 py-2 border rounded-md focus:ring-2 focus:ring-gold focus:border-transparent bg-black/30 border-gray-100/30 text-white'
+                    )}
                   >
                     <option className="text-black" value="">Any</option>
                     <option className="text-black" value="1">1+</option>
@@ -355,14 +403,17 @@ const SearchFilters: React.FC<SearchFiltersProps> = ({ onSearch, initialFilters 
               <div>
                 <label className="block text-sm text-gray-200 mb-1">Min Area (sqm)</label>
                 <div className="relative">
-                  <Square className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 h-4 w-4" />
+                  <Square className={`absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 ${isHero ? 'text-white/90' : 'text-gray-400'}`} />
                   <input
                     type="number"
                     name="minArea"
                     value={filters.minArea}
                     onChange={handleInputChange}
                     placeholder="0"
-                    className="w-full pl-9 pr-3 py-2 border rounded-md focus:ring-2 focus:ring-gold focus:border-transparent bg-black/30 border-gray-100/30 text-white placeholder-gray-400"
+                    className={controlClassName(
+                      'w-full pl-9 pr-3 py-2 border rounded-md focus:ring-2 focus:ring-latte-beige focus:border-latte-beige bg-transparent text-white placeholder-white/80',
+                      'w-full pl-9 pr-3 py-2 border rounded-md focus:ring-2 focus:ring-gold focus:border-transparent bg-black/30 border-gray-100/30 text-white placeholder-gray-400'
+                    )}
                   />
                 </div>
               </div>
@@ -370,14 +421,17 @@ const SearchFilters: React.FC<SearchFiltersProps> = ({ onSearch, initialFilters 
               <div>
                 <label className="block text-sm text-gray-200 mb-1">Max Area (sqm)</label>
                 <div className="relative">
-                  <Square className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 h-4 w-4" />
+                  <Square className={`absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 ${isHero ? 'text-white/90' : 'text-gray-400'}`} />
                   <input
                     type="number"
                     name="maxArea"
                     value={filters.maxArea}
                     onChange={handleInputChange}
                     placeholder="1000"
-                    className="w-full pl-9 pr-3 py-2 border rounded-md focus:ring-2 focus:ring-gold focus:border-transparent bg-black/30 border-gray-100/30 text-white placeholder-gray-400"
+                    className={controlClassName(
+                      'w-full pl-9 pr-3 py-2 border rounded-md focus:ring-2 focus:ring-latte-beige focus:border-latte-beige bg-transparent text-white placeholder-white/80',
+                      'w-full pl-9 pr-3 py-2 border rounded-md focus:ring-2 focus:ring-gold focus:border-transparent bg-black/30 border-gray-100/30 text-white placeholder-gray-400'
+                    )}
                   />
                 </div>
               </div>
@@ -425,10 +479,14 @@ const SearchFilters: React.FC<SearchFiltersProps> = ({ onSearch, initialFilters 
                   key={amenity}
                   type="button"
                   onClick={() => toggleAmenity(amenity)}
-                  className={`p-2 text-xs border rounded-md transition-colors text-left ${selectedAmenities.includes(amenity)
+                  className={controlClassName(
+                    'border rounded-md bg-transparent p-2 text-left text-xs',
+                    `p-2 text-xs border rounded-md transition-colors text-left ${selectedAmenities.includes(amenity)
                       ? 'bg-primary border-primary text-white'
                       : 'border-gray-100/30 text-gray-200 hover:bg-black/20'
-                    }`}
+                    }`
+                  )}
+                  aria-pressed={selectedAmenities.includes(amenity)}
                 >
                   {amenity}
                 </button>
@@ -453,13 +511,19 @@ const SearchFilters: React.FC<SearchFiltersProps> = ({ onSearch, initialFilters 
             <div className="flex space-x-2">
               <button
                 onClick={() => setShowAdvanced(false)}
-                className="px-4 py-2 border border-gray-100/30 text-white rounded-md hover:bg-black/20 transition-colors"
+                className={controlClassName(
+                  'border rounded-md bg-transparent px-4 py-2 text-white',
+                  'px-4 py-2 border border-gray-100/30 text-white rounded-md hover:bg-black/20 transition-colors'
+                )}
               >
                 Cancel
               </button>
               <button
                 onClick={handleSearch}
-                className="px-6 py-2 bg-navy text-white rounded-md hover:bg-secondary transition-colors"
+                className={controlClassName(
+                  'border rounded-md bg-transparent px-6 py-2 text-white',
+                  'px-6 py-2 bg-navy text-white rounded-md hover:bg-secondary transition-colors'
+                )}
               >
                 Apply Filters
               </button>

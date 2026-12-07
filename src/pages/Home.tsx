@@ -123,8 +123,8 @@ const HomePage: React.FC = () => {
           ))}
           <div className="absolute inset-0 z-20 bg-gradient-to-r from-black/70 via-black/45 to-black/25" />
         </div>
-        <button onClick={goToPrev} className="absolute left-4 top-1/2 -translate-y-1/2 z-40 bg-white/90 hover:bg-white rounded-full p-2.5 shadow-xl transition-all hover:scale-110" aria-label="Previous"><span className="text-xl">&#8592;</span></button>
-        <button onClick={goToNext} className="absolute right-4 top-1/2 -translate-y-1/2 z-40 bg-white/90 hover:bg-white rounded-full p-2.5 shadow-xl transition-all hover:scale-110" aria-label="Next"><span className="text-xl">&#8594;</span></button>
+        <button onClick={goToPrev} className="absolute left-4 top-1/2 -translate-y-1/2 z-40 bg-white/90 hover:bg-white rounded-full p-2.5 shadow-xl transition-all" aria-label="Previous"><span className="text-xl">&#8592;</span></button>
+        <button onClick={goToNext} className="absolute right-4 top-1/2 -translate-y-1/2 z-40 bg-white/90 hover:bg-white rounded-full p-2.5 shadow-xl transition-all" aria-label="Next"><span className="text-xl">&#8594;</span></button>
         <div className="absolute bottom-6 left-1/2 -translate-x-1/2 flex gap-2 z-30">
           {propertyImages.map((slide, idx) => (
             <button key={slide.url} onClick={() => setCurrentSlide(idx)} className={`h-2 rounded-full transition-all duration-300 ${idx === currentSlide ? 'w-8 bg-white' : 'w-2 bg-white/50 hover:bg-white/80'}`} aria-label={`Go to slide ${idx + 1}: ${slide.label}`} aria-current={idx === currentSlide ? 'true' : undefined} />
@@ -138,7 +138,7 @@ const HomePage: React.FC = () => {
             {propertyImages[currentSlide].description}
           </p>
           <div className="max-w-4xl w-full opacity-0 animate-fade-in-up animate-delay-500 animate-fill-both">
-            <SearchFilters onSearch={handleSearch} />
+            <SearchFilters onSearch={handleSearch} variant="hero" />
           </div>
         </div>
       </section>
@@ -305,7 +305,7 @@ const HomePage: React.FC = () => {
                   )}
                   <Link
                     to={`/property/${property.id}`}
-                    className="w-full inline-flex items-center justify-center gap-2 bg-[#123B7A] text-white hover:text-white py-2.5 px-4 rounded-xl hover:bg-[#0D2D5E] focus-visible:bg-[#0D2D5E] transition-colors font-medium"
+                    className="w-full inline-flex items-center justify-center gap-2 bg-primary text-white hover:text-white py-2.5 px-4 rounded-xl hover:bg-dark-green focus-visible:bg-dark-green transition-colors font-medium"
                   >
                     View Details <ArrowRight className="h-4 w-4" />
                   </Link>
@@ -314,7 +314,7 @@ const HomePage: React.FC = () => {
             ))}
           </div>
           <div className="text-center mt-12">
-            <Link to="/properties" className="inline-flex items-center gap-2 bg-[#123B7A] text-white hover:text-white px-8 py-3 rounded-xl hover:bg-[#0D2D5E] focus-visible:bg-[#0D2D5E] transition-colors font-medium">
+            <Link to="/properties" className="inline-flex items-center gap-2 bg-primary text-white hover:text-white px-8 py-3 rounded-xl hover:bg-dark-green focus-visible:bg-dark-green transition-colors font-medium">
               View All Properties <ArrowRight className="h-4 w-4" />
             </Link>
           </div>

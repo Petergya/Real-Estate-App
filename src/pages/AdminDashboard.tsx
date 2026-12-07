@@ -176,22 +176,22 @@ const AdminDashboard: React.FC = () => {
 
   if (!user || user.role !== 'admin') {
     return (
-      <div className="min-h-screen bg-slate-900 flex items-center justify-center">
+      <div className="min-h-screen bg-warm-ivory flex items-center justify-center">
         <div className="text-center max-w-md px-4">
           <Shield className="h-16 w-16 text-red-500 mx-auto mb-4" />
-          <h2 className="text-2xl font-bold text-white mb-4">Access Denied</h2>
+          <h2 className="text-2xl font-bold text-deep-emerald mb-4">Access Denied</h2>
           <p className="text-slate-400 mb-6">You don&apos;t have permission to access this page. Sign in with an admin account.</p>
           <div className="flex flex-col sm:flex-row gap-3 justify-center">
             <Link
               to="/admin/login"
-              className="px-6 py-3 bg-navy text-white rounded-lg hover:bg-secondary font-medium text-center"
+              className="px-6 py-3 bg-primary text-white rounded-lg hover:bg-dark-green font-medium text-center"
             >
               Admin Sign In
             </Link>
           </div>
           <p className="mt-6 text-sm text-slate-500">
             Regular user?{' '}
-            <Link to="/login" className="text-gold hover:text-gold">User Login</Link>
+            <Link to="/login" className="text-primary hover:text-deep-emerald">User Login</Link>
           </p>
         </div>
       </div>
@@ -245,12 +245,12 @@ const AdminDashboard: React.FC = () => {
   };
 
   return (
-    <div className="min-h-screen w-full overflow-x-hidden bg-slate-900 flex">
+    <div className="admin-dashboard min-h-screen w-full overflow-x-hidden bg-warm-ivory flex">
       {/* Sidebar - Admin-specific dark layout */}
-      <aside className="w-16 shrink-0 bg-slate-800 border-r border-slate-700 flex flex-col md:w-64">
+      <aside className="w-16 shrink-0 bg-deep-emerald border-r border-light-border flex flex-col md:w-64">
         <div className="p-3 border-b border-slate-700 md:p-6">
           <div className="flex items-center justify-center space-x-2 md:justify-start">
-            <Shield className="h-8 w-8 text-gold" />
+            <Shield className="h-8 w-8 text-soft-gold" />
             <span className="hidden text-xl font-bold text-white md:inline">Admin Panel</span>
           </div>
           <p className="mt-1 hidden text-xs text-slate-400 md:block">Habixa Properties</p>
@@ -261,7 +261,7 @@ const AdminDashboard: React.FC = () => {
             onClick={() => { setEditingProperty(null); setActiveTab('add-property'); }}
             title="Add Property"
             aria-label="Add Property"
-            className="w-full flex items-center justify-center px-2 py-2.5 bg-navy hover:bg-secondary text-white rounded-lg text-sm font-medium md:px-4"
+            className="w-full flex items-center justify-center px-2 py-2.5 bg-primary hover:bg-dark-green text-white rounded-lg text-sm font-medium md:px-4"
           >
             <Plus className="h-5 w-5 md:mr-2" />
             <span className="hidden md:inline">Add Property</span>
@@ -278,7 +278,7 @@ const AdminDashboard: React.FC = () => {
                 aria-label={tab.label}
                 className={`w-full flex items-center justify-center px-2 py-3 rounded-lg text-sm font-medium transition-colors md:justify-start md:px-4 ${
                   activeTab === tab.id
-                    ? 'bg-navy text-white'
+                    ? 'bg-primary text-white'
                     : 'text-slate-400 hover:bg-slate-700 hover:text-white'
                 }`}
               >
@@ -312,7 +312,7 @@ const AdminDashboard: React.FC = () => {
             onClick={handleLogout}
             title="Logout"
             aria-label="Logout"
-            className="w-full flex items-center justify-center px-2 py-2 text-red-400 hover:text-red-300 text-sm md:justify-start md:px-4"
+            className="w-full flex items-center justify-center px-2 py-2 text-soft-gold hover:text-white text-sm md:justify-start md:px-4"
           >
             <LogOut className="h-4 w-4 md:mr-2" />
             <span className="hidden md:inline">Logout</span>
@@ -537,7 +537,7 @@ const AdminDashboard: React.FC = () => {
                 <div className="flex gap-2">
                   <button
                     onClick={() => { setEditingProperty(null); setActiveTab('add-property'); }}
-                    className="inline-flex items-center px-4 py-2 bg-navy text-white rounded-lg hover:bg-secondary text-sm font-medium"
+                    className="inline-flex items-center px-4 py-2 bg-primary text-white rounded-lg hover:bg-dark-green text-sm font-medium"
                   >
                     <Plus className="h-4 w-4 mr-2" />
                     Add Property
@@ -578,7 +578,7 @@ const AdminDashboard: React.FC = () => {
                           <span className="text-xs text-slate-400 font-normal block mt-1">₦{p.price.ngn.toLocaleString()}</span>
                         </td>
                         <td className="px-6 py-4">
-                          <span className={`px-2 py-1 text-xs rounded-full ${p.status === 'for-sale' ? 'bg-emerald-500/20 text-emerald-400' : 'bg-primary/20 text-light'}`}>
+                          <span className={`px-2 py-1 text-xs rounded-full ${p.status === 'for-sale' ? 'bg-emerald-500/20 text-emerald-400' : 'bg-primary/20 text-deep-emerald'}`}>
                             {p.status === 'for-sale' ? 'Sale' : 'Rent'}
                           </span>
                         </td>
@@ -610,7 +610,7 @@ const AdminDashboard: React.FC = () => {
                       <div className="min-w-0 flex-1">
                         <h3 className="break-words text-sm font-medium text-white">{p.title}</h3>
                         <p className="mt-1 text-xs text-slate-400">{p.location.city}</p>
-                        <span className={`mt-2 inline-flex rounded-full px-2 py-1 text-xs ${p.status === 'for-sale' ? 'bg-emerald-500/20 text-emerald-400' : 'bg-primary/20 text-light'}`}>
+                        <span className={`mt-2 inline-flex rounded-full px-2 py-1 text-xs ${p.status === 'for-sale' ? 'bg-emerald-500/20 text-emerald-400' : 'bg-primary/20 text-deep-emerald'}`}>
                           {p.status === 'for-sale' ? 'Sale' : 'Rent'}
                         </span>
                       </div>
@@ -618,15 +618,15 @@ const AdminDashboard: React.FC = () => {
                     <dl className="mt-4 grid grid-cols-2 gap-3 text-sm">
                       <div className="min-w-0">
                         <dt className="text-xs text-slate-400">Type</dt>
-                        <dd className="truncate capitalize text-slate-200">{p.type}</dd>
+                        <dd className="truncate capitalize text-charcoal">{p.type}</dd>
                       </div>
                       <div className="min-w-0">
                         <dt className="text-xs text-slate-400">Owner</dt>
-                        <dd className="truncate text-slate-200">{p.owner.name}</dd>
+                        <dd className="truncate text-charcoal">{p.owner.name}</dd>
                       </div>
                       <div>
                         <dt className="text-xs text-slate-400">Price</dt>
-                        <dd className="text-slate-200">${p.price.usd.toLocaleString()}</dd>
+                        <dd className="text-charcoal">${p.price.usd.toLocaleString()}</dd>
                         <dd className="text-xs text-slate-400">₦{p.price.ngn.toLocaleString()}</dd>
                       </div>
                     </dl>

@@ -149,16 +149,16 @@ const MapView: React.FC<MapViewProps> = ({
                  alt="${property.title}" 
                  style="width: 64px; height: 64px; object-fit: cover; border-radius: 8px;" />
             <div style="flex: 1; min-width: 0;">
-              <h4 style="margin: 0; font-size: 14px; font-weight: 600; color: #111827; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">
+              <h4 style="margin: 0; font-size: 14px; font-weight: 600; color: #302923; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">
                 ${property.title}
               </h4>
-              <p style="margin: 4px 0; font-size: 12px; color: #6b7280;">${property.location.city}</p>
+              <p style="margin: 4px 0; font-size: 12px; color: #81756D;">${property.location.city}</p>
               <p style="margin: 4px 0; font-size: 11px; font-weight: 600; color: ${
                 property.availabilityStatus === 'available'
-                  ? '#047857'
+                  ? '#23865B'
                   : property.availabilityStatus === 'sold'
-                  ? '#b91c1c'
-                  : '#92400e'
+                  ? '#C74747'
+                  : '#A87955'
               };">
                 ${property.availabilityStatus === 'available'
                   ? 'Available'
@@ -166,11 +166,11 @@ const MapView: React.FC<MapViewProps> = ({
                   ? 'Sold'
                   : 'Taken'}
               </p>
-              <p style="margin: 4px 0; font-size: 14px; font-weight: 700; color: #059669;">
+              <p style="margin: 4px 0; font-size: 14px; font-weight: 700; color: #2B1A14;">
                 $${property.price.usd.toLocaleString()}
               </p>
               ${userLocation ? `
-              <p style="margin: 4px 0; font-size: 12px; color: #9ca3af;">
+              <p style="margin: 4px 0; font-size: 12px; color: #81756D;">
                 ${calculateDistance(
                   userLocation.lat,
                   userLocation.lng,
@@ -180,8 +180,8 @@ const MapView: React.FC<MapViewProps> = ({
               </p>` : ''}
             </div>
           </div>
-          <button onclick="window.dispatchEvent(new CustomEvent('getDirections', { detail: '${property.id}' }))" 
-                  style="width: 100%; background: #0F2747; color: white; padding: 8px 16px; border: none; border-radius: 6px; font-size: 12px; cursor: pointer;">
+          <button class="map-popup-action" onclick="window.dispatchEvent(new CustomEvent('getDirections', { detail: '${property.id}' }))" 
+                  style="width: 100%; padding: 8px 16px; border: none; border-radius: 6px; font-size: 12px; cursor: pointer;">
             🧭 Get Directions
           </button>
         </div>
@@ -198,8 +198,8 @@ const MapView: React.FC<MapViewProps> = ({
     // Add user location marker if available
     if (userLocation) {
       const userMarker = L.circleMarker([userLocation.lat, userLocation.lng], {
-        color: '#ef4444',
-        fillColor: '#ef4444',
+        color: '#A87955',
+        fillColor: '#A87955',
         fillOpacity: 0.8,
         radius: 8,
         weight: 2
@@ -289,8 +289,8 @@ const MapView: React.FC<MapViewProps> = ({
       <style>{`
         .leaflet-tooltip.property-label-tooltip {
           background: rgba(255, 255, 255, 0.98);
-          border: 1px solid rgba(17, 24, 39, 0.12);
-          color: #111827;
+          border: 1px solid #E9E1D9;
+          color: #302923;
           border-radius: 9999px;
           padding: 4px 10px;
           font-size: 12px;
@@ -304,6 +304,31 @@ const MapView: React.FC<MapViewProps> = ({
         }
         .leaflet-tooltip.property-label-tooltip:before {
           border-top-color: rgba(255, 255, 255, 0.98);
+        }
+        .leaflet-popup-content button.map-popup-action {
+          background: rgb(var(--hp-dark-coffee));
+          color: rgb(var(--hp-pure-white));
+          transition: background-color 220ms ease, box-shadow 220ms ease, transform 220ms ease;
+        }
+        .leaflet-popup-content button.map-popup-action:hover,
+        .leaflet-popup-content button.map-popup-action:focus-visible {
+          background: rgb(var(--hp-light-coffee));
+          color: rgb(var(--hp-pure-white));
+          box-shadow: 0 6px 16px rgb(var(--hp-dark-coffee) / 0.16);
+          transform: translateY(-1px);
+        }
+        .leaflet-popup-content button.map-popup-action:focus-visible {
+          outline: 2px solid rgb(var(--hp-light-coffee));
+          outline-offset: 2px;
+        }
+        @media (prefers-reduced-motion: reduce) {
+          .leaflet-popup-content button.map-popup-action {
+            transition: none;
+          }
+          .leaflet-popup-content button.map-popup-action:hover,
+          .leaflet-popup-content button.map-popup-action:focus-visible {
+            transform: none;
+          }
         }
       `}</style>
       
