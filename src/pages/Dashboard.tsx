@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { useAuth } from '../contexts/AuthContext';
 import { useProperty } from '../contexts/PropertyContext';
 import { usePayment } from '../contexts/PaymentContext';
@@ -10,15 +10,61 @@ import {
   Eye, 
   Edit,
   MapPin,
-  CreditCard
+  CreditCard,
+  Calendar
 } from 'lucide-react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
+import toast from 'react-hot-toast';
+import { requireSupabase, supabase } from '../lib/supabase';
+
+interface ViewingRequest {
+  id: string;
+  property_id: string;
+  buyer_id: string;
+  owner_id: string;
+  requested_at: string;
+  note: string;
+  status: 'pending' | 'accepted' | 'declined' | 'cancelled';
+}
 
 const Dashboard: React.FC = () => {
   const { user } = useAuth();
   const { properties } = useProperty();
   const { getTransactionHistory } = usePayment();
-  const [activeTab, setActiveTab] = useState('overview');
+  const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
+  const [activeTab, setActiveTab] = useState(() =>
+    searchParams.get('tab') === 'transactions' ? 'transactions' : 'overview'
+  );
+  const [viewingRequests, setViewingRequests] = useState<ViewingRequest[]>([]);
+  const userId = user?.id;
+
+  useEffect(() => {
+    if (!supabase || !userId) {
+      setViewingRequests([]);
+      return undefined;
+    }
+
+    let active = true;
+    const loadViewingRequests = async () => {
+      const { data, error } = await requireSupabase()
+        .from('viewing_requests')
+        .select('id,property_id,buyer_id,owner_id,requested_at,note,status')
+        .or(`buyer_id.eq.${userId},owner_id.eq.${userId}`)
+        .order('requested_at', { ascending: true });
+      if (error) {
+        console.error('Could not load viewing requests', error.message);
+        toast.error(`Could not load viewing requests: ${error.message}`);
+        return;
+      }
+      if (active) setViewingRequests((data || []) as ViewingRequest[]);
+    };
+
+    void loadViewingRequests();
+    return () => {
+      active = false;
+    };
+  }, [userId]);
 
   if (!user) {
     return (
@@ -44,16 +90,38 @@ const Dashboard: React.FC = () => {
     totalValue: userProperties.reduce((sum, property) => sum + property.price.usd, 0),
     totalTransactions: transactions.length,
     monthlyRevenue: transactions
-      .filter(t => new Date(t.createdAt).getMonth() === new Date().getMonth())
-      .reduce((sum, t) => sum + t.amount.usd, 0)
+      .filter(t => {
+        const createdAt = new Date(t.createdAt);
+        const now = new Date();
+        return createdAt.getMonth() === now.getMonth() && createdAt.getFullYear() === now.getFullYear();
+      })
+      .reduce((sum, t) => sum + t.amount.ngn, 0)
   };
 
   const tabs = [
     { id: 'overview', label: 'Overview', icon: Home },
     { id: 'properties', label: 'My Properties', icon: Home },
+    { id: 'viewings', label: 'Viewings', icon: Calendar },
     { id: 'transactions', label: 'Transactions', icon: CreditCard },
     { id: 'analytics', label: 'Analytics', icon: TrendingUp }
   ];
+
+  const updateViewingStatus = async (requestId: string, status: 'accepted' | 'declined') => {
+    try {
+      const { error } = await requireSupabase()
+        .from('viewing_requests')
+        .update({ status })
+        .eq('id', requestId);
+      if (error) {
+        toast.error(`Could not update viewing request: ${error.message}`);
+        return;
+      }
+      setViewingRequests((previous) => previous.map((request) =>
+        request.id === requestId ? { ...request, status } : request));
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : 'Could not update viewing request.');
+    }
+  };
 
   return (
     <div className="min-h-screen bg-light">
@@ -116,7 +184,7 @@ const Dashboard: React.FC = () => {
               <div className="ml-4">
                 <p className="text-sm font-medium text-gray-600">Monthly Revenue</p>
                 <p className="text-2xl font-bold text-ink">
-                  ${stats.monthlyRevenue.toLocaleString()}
+                  ₦{stats.monthlyRevenue.toLocaleString()}
                 </p>
               </div>
             </div>
@@ -173,7 +241,7 @@ const Dashboard: React.FC = () => {
                               {property.title}
                             </p>
                             <p className="text-sm text-gray-500">
-                              ${property.price.usd.toLocaleString()}
+                              ₦{property.price.ngn.toLocaleString()}
                             </p>
                           </div>
                           <span className={`px-2 py-1 text-xs font-medium rounded-full ${
@@ -192,7 +260,11 @@ const Dashboard: React.FC = () => {
                   <div>
                     <div className="flex items-center justify-between mb-4">
                       <h3 className="text-lg font-semibold text-ink">Recent Transactions</h3>
-                      <button className="text-gold hover:text-secondary text-sm">
+                      <button
+                        type="button"
+                        onClick={() => setActiveTab('transactions')}
+                        className="text-gold hover:text-secondary text-sm"
+                      >
                         View All
                       </button>
                     </div>
@@ -201,7 +273,7 @@ const Dashboard: React.FC = () => {
                         <div key={transaction.id} className="flex items-center justify-between p-3 bg-gray-50 rounded-lg">
                           <div>
                             <p className="text-sm font-medium text-ink">
-                              Property Purchase
+                              Booking / deposit
                             </p>
                             <p className="text-sm text-gray-500">
                               {new Date(transaction.createdAt).toLocaleDateString()}
@@ -209,7 +281,7 @@ const Dashboard: React.FC = () => {
                           </div>
                           <div className="text-right">
                             <p className="text-sm font-medium text-ink">
-                              ${transaction.amount.usd.toLocaleString()}
+                              ₦{transaction.amount.ngn.toLocaleString()}
                             </p>
                             <span className={`text-xs px-2 py-1 rounded-full ${
                               transaction.status === 'completed'
@@ -229,7 +301,7 @@ const Dashboard: React.FC = () => {
                 <div>
                   <h3 className="text-lg font-semibold text-ink mb-4">Quick Actions</h3>
                   <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                    {user.role === 'admin' && (
+                    {['admin', 'agent', 'seller', 'landlord'].includes(user.role) && (
                       <Link
                         to="/add-property"
                         className="flex items-center justify-center p-4 border-2 border-dashed border-gray-300 rounded-lg hover:border-gold hover:bg-gold/10 transition-colors"
@@ -262,7 +334,7 @@ const Dashboard: React.FC = () => {
               <div>
                 <div className="flex items-center justify-between mb-6">
                   <h3 className="text-lg font-semibold text-ink">My Properties</h3>
-                  {user.role === 'admin' && (
+                  {['admin', 'agent', 'seller', 'landlord'].includes(user.role) && (
                     <Link
                       to="/add-property"
                       className="bg-navy text-white px-4 py-2 rounded-md hover:bg-secondary transition-colors flex items-center"
@@ -289,7 +361,7 @@ const Dashboard: React.FC = () => {
                         </div>
                         <div className="flex items-center justify-between mb-4">
                           <span className="text-lg font-bold text-gold">
-                            ${property.price.usd.toLocaleString()}
+                            ₦{property.price.ngn.toLocaleString()}
                           </span>
                           <span className={`px-2 py-1 text-xs font-medium rounded-full ${
                             property.status === 'for-sale'
@@ -307,7 +379,10 @@ const Dashboard: React.FC = () => {
                             <Eye className="h-4 w-4 mr-1" />
                             View
                           </Link>
-                          <button className="flex-1 border border-gray-300 text-gray-700 py-2 px-3 rounded-md hover:bg-gray-50 transition-colors text-sm flex items-center justify-center">
+                          <button
+                            onClick={() => navigate('/add-property', { state: { propertyId: property.id } })}
+                            className="flex-1 border border-gray-300 text-gray-700 py-2 px-3 rounded-md hover:bg-gray-50 transition-colors text-sm flex items-center justify-center"
+                          >
                             <Edit className="h-4 w-4 mr-1" />
                             Edit
                           </button>
@@ -322,11 +397,11 @@ const Dashboard: React.FC = () => {
                     <Home className="h-12 w-12 text-gray-400 mx-auto mb-4" />
                     <h3 className="text-lg font-medium text-ink mb-2">No properties yet</h3>
                     <p className="text-gray-600 mb-4">
-                      {user.role === 'admin'
+                      {['admin', 'agent', 'seller', 'landlord'].includes(user.role)
                         ? 'Start by adding your first property to the platform'
                         : 'Contact an admin to list a property for you'}
                     </p>
-                    {user.role === 'admin' && (
+                    {['admin', 'agent', 'seller', 'landlord'].includes(user.role) && (
                       <Link
                         to="/add-property"
                         className="bg-navy text-white px-6 py-2 rounded-md hover:bg-secondary transition-colors inline-block"
@@ -339,6 +414,63 @@ const Dashboard: React.FC = () => {
               </div>
             )}
 
+            {activeTab === 'viewings' && (
+              <section>
+                <h3 className="mb-6 text-lg font-semibold text-ink">Viewing Requests</h3>
+                {viewingRequests.length ? (
+                  <div className="space-y-4">
+                    {viewingRequests.map((request) => {
+                      const property = properties.find((item) => item.id === request.property_id);
+                      const isOwner = request.owner_id === user.id;
+                      return (
+                        <article key={request.id} className="rounded-lg border border-gray-200 p-4">
+                          <div className="flex flex-wrap items-start justify-between gap-3">
+                            <div>
+                              <h4 className="font-semibold text-ink">{property?.title || 'Property listing'}</h4>
+                              <p className="mt-1 text-sm text-gray-600">
+                                {isOwner ? 'Requested by a buyer' : 'Requested from property owner'}
+                              </p>
+                              <p className="mt-2 text-sm text-gray-700">
+                                {new Date(request.requested_at).toLocaleString()}
+                              </p>
+                              {request.note && <p className="mt-2 text-sm text-gray-600">{request.note}</p>}
+                            </div>
+                            <span className="rounded-full bg-light px-3 py-1 text-xs font-medium capitalize text-ink">
+                              {request.status}
+                            </span>
+                          </div>
+                          {isOwner && request.status === 'pending' && (
+                            <div className="mt-4 flex gap-2">
+                              <button
+                                type="button"
+                                onClick={() => { void updateViewingStatus(request.id, 'accepted'); }}
+                                className="rounded-md bg-navy px-3 py-2 text-sm font-medium text-white hover:bg-secondary"
+                              >
+                                Accept
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => { void updateViewingStatus(request.id, 'declined'); }}
+                                className="rounded-md border border-gray-300 px-3 py-2 text-sm font-medium text-ink hover:bg-light"
+                              >
+                                Decline
+                              </button>
+                            </div>
+                          )}
+                        </article>
+                      );
+                    })}
+                  </div>
+                ) : (
+                  <div className="rounded-lg bg-gray-50 p-8 text-center">
+                    <Calendar className="mx-auto mb-3 h-10 w-10 text-gray-400" />
+                    <p className="font-medium text-ink">No viewing requests yet</p>
+                    <p className="mt-1 text-sm text-gray-600">Requests for your listings and properties you want to view will appear here.</p>
+                  </div>
+                )}
+              </section>
+            )}
+
             {/* Transactions Tab */}
             {activeTab === 'transactions' && (
               <div>
@@ -349,7 +481,7 @@ const Dashboard: React.FC = () => {
                     <thead className="bg-gray-50">
                       <tr>
                         <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                          Transaction ID
+                          Paystack Reference
                         </th>
                         <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
                           Property
@@ -371,13 +503,13 @@ const Dashboard: React.FC = () => {
                         return (
                           <tr key={transaction.id}>
                             <td className="px-6 py-4 whitespace-nowrap text-sm font-medium text-ink">
-                              #{transaction.id.slice(-6)}
+                              {transaction.reference}
                             </td>
                             <td className="px-6 py-4 whitespace-nowrap text-sm text-ink">
                               {property?.title || 'Unknown Property'}
                             </td>
                             <td className="px-6 py-4 whitespace-nowrap text-sm text-ink">
-                              ${transaction.amount.usd.toLocaleString()}
+                              ₦{transaction.amount.ngn.toLocaleString()}
                             </td>
                             <td className="px-6 py-4 whitespace-nowrap">
                               <span className={`px-2 py-1 text-xs font-medium rounded-full ${

@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
 import { toast } from 'react-hot-toast';
 import { User, Mail, Phone, Shield, Camera, Save, Edit } from 'lucide-react';
+import type { UserRole } from '../contexts/AuthContext';
 
 const Profile: React.FC = () => {
   const { user, deleteAccount, updateUser } = useAuth();
@@ -12,7 +13,7 @@ const Profile: React.FC = () => {
     name: user?.name || '',
     email: user?.email || '',
     phone: user?.phone || '',
-    role: user?.role || 'buyer'
+    role: (user?.role || 'buyer') as UserRole
   });
 
   if (!user) {
@@ -37,12 +38,12 @@ const Profile: React.FC = () => {
         name: formData.name,
         email: formData.email,
         phone: formData.phone,
-        role: formData.role as any
+        role: user.role
       });
       toast.success('Your profile has been updated successfully.');
       setIsEditing(false);
     } catch (error) {
-      toast.error('Failed to update profile. Please try again.');
+      toast.error(error instanceof Error ? error.message : 'Failed to update profile. Please try again.');
     }
   };
 
@@ -63,7 +64,7 @@ const Profile: React.FC = () => {
         toast.success('Your account has been deleted successfully.');
         navigate('/login');
       } catch (error) {
-        toast.error('Failed to delete account. Please try again.');
+        toast.error(error instanceof Error ? error.message : 'Failed to delete account. Please try again.');
       }
     }
   };
@@ -222,13 +223,15 @@ const Profile: React.FC = () => {
                       name="role"
                       value={formData.role}
                       onChange={handleInputChange}
-                      disabled={!isEditing}
+                      disabled
                       className="w-full px-3 py-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-primary focus:border-transparent disabled:bg-gray-50 disabled:text-gray-500"
                     >
                       <option value="buyer">Buyer/Tenant</option>
+                      <option value="seller">Seller</option>
                       <option value="agent">Real Estate Agent</option>
                       <option value="landlord">Property Owner/Landlord</option>
                     </select>
+                    <p className="mt-1 text-xs text-gray-500">Contact an administrator if your account role needs to change.</p>
                   </div>
                 </div>
 

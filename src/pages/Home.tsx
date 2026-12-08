@@ -1,11 +1,10 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useProperty } from '../contexts/PropertyContext';
-import type { PropertyFilters } from '../contexts/PropertyContext';
+import type { Property, PropertyFilters } from '../contexts/PropertyContext';
 import {
   Search,
   MapPin,
-  DollarSign,
   Building,
   Landmark,
   Store,
@@ -20,6 +19,7 @@ import {
   Sparkles,
 } from 'lucide-react';
 import SearchFilters from '../components/SearchFilters';
+import PropertyCard from '../components/PropertyCard';
 
 const propertyImages = [
   { url: 'https://images.pexels.com/photos/1643383/pexels-photo-1643383.jpeg', alt: 'Modern House', label: 'Modern House', title: 'A Better Place to Call Home', description: 'Explore welcoming homes and find the right space for your next chapter.' },
@@ -48,27 +48,55 @@ const whyChooseUs = [
   { icon: Sparkles, title: 'Dedicated Support', description: 'Get help from our team throughout your journey.', color: 'text-gold' },
 ];
 
-const featuredLocations = [
-  { name: 'Jos', count: '2,400+', path: '/properties?location=Jos' },
-  { name: 'Lagos', count: '4,100+', path: '/properties?location=Lagos' },
-  { name: 'Abuja', count: '3,200+', path: '/properties?location=Abuja' },
-  { name: 'Port Harcourt', count: '1,800+', path: '/properties?location=Port Harcourt' },
-];
+interface FeaturedLocation {
+  name: string;
+  count: number;
+}
 
-const testimonials = [
-  { quote: 'Found my dream apartment in Jos within a week. The escrow payment made the process stress-free.', author: 'Amina B.', role: 'Buyer', rating: 5 },
-  { quote: 'As an agent, listing and managing properties here is straightforward. My clients love the map view.', author: 'Chidi O.', role: 'Real Estate Agent', rating: 5 },
-  { quote: 'Transparent pricing and verified listings. Finally a platform I can trust for land investment.', author: 'Ibrahim M.', role: 'Investor', rating: 5 },
-  { quote: 'Habixa made finding an office space in Abuja so easy. The direct chat with the landlord saved us weeks of back-and-forth negotiations.', author: 'Sarah T.', role: 'Business Owner', rating: 5 },
-  { quote: 'I was skeptical about buying property online, but the secure escrow process gave me the peace of mind I needed to complete my purchase in Lagos.', author: 'Kunle A.', role: 'Buyer', rating: 5 },
-  { quote: 'A game changer for landlords! I listed my duplex and had verified tenants scheduling viewings within 48 hours. Excellent service.', author: 'Mrs. Okafor', role: 'Landlord', rating: 5 },
-];
+interface Testimonial {
+  quote: string;
+  author: string;
+  role: string;
+  rating: number;
+}
+
+interface HomeStat {
+  value: string;
+  label: string;
+}
+
+function getFeaturedLocations(properties: Property[]): FeaturedLocation[] {
+  const counts = new Map<string, number>();
+  properties.forEach((property) => {
+    counts.set(property.location.city, (counts.get(property.location.city) || 0) + 1);
+  });
+  return Array.from(counts, ([name, count]) => ({ name, count }))
+    .sort((first, second) => second.count - first.count)
+    .slice(0, 4);
+}
+
+function getTestimonials(): Testimonial[] {
+  return [];
+}
+
+function getHomeStats(): HomeStat[] {
+  return [];
+}
 
 const HomePage: React.FC = () => {
   const { properties } = useProperty();
   const navigate = useNavigate();
   const [showBanner, setShowBanner] = useState(true);
   const [currentSlide, setCurrentSlide] = useState(0);
+  const featuredProperties = useMemo(
+    () => [...properties]
+      .sort((first, second) => Date.parse(second.createdAt) - Date.parse(first.createdAt))
+      .slice(0, 6),
+    [properties]
+  );
+  const featuredLocations = useMemo(() => getFeaturedLocations(properties), [properties]);
+  const testimonials = getTestimonials();
+  const stats = getHomeStats();
 
   useEffect(() => {
     const interval = setInterval(() => {
@@ -123,8 +151,8 @@ const HomePage: React.FC = () => {
           ))}
           <div className="absolute inset-0 z-20 bg-gradient-to-r from-black/70 via-black/45 to-black/25" />
         </div>
-        <button onClick={goToPrev} className="absolute left-4 top-1/2 -translate-y-1/2 z-40 bg-white/90 hover:bg-white rounded-full p-2.5 shadow-xl transition-all" aria-label="Previous"><span className="text-xl">&#8592;</span></button>
-        <button onClick={goToNext} className="absolute right-4 top-1/2 -translate-y-1/2 z-40 bg-white/90 hover:bg-white rounded-full p-2.5 shadow-xl transition-all" aria-label="Next"><span className="text-xl">&#8594;</span></button>
+        <button onClick={goToPrev} className="absolute left-4 top-1/2 -translate-y-1/2 z-40 rounded-full bg-transparent p-2.5 text-white shadow-xl transition-transform hover:scale-110 hover:bg-transparent active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white" aria-label="Previous"><span className="text-xl drop-shadow-md">&#8592;</span></button>
+        <button onClick={goToNext} className="absolute right-4 top-1/2 -translate-y-1/2 z-40 rounded-full bg-transparent p-2.5 text-white shadow-xl transition-transform hover:scale-110 hover:bg-transparent active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white" aria-label="Next"><span className="text-xl drop-shadow-md">&#8594;</span></button>
         <div className="absolute bottom-6 left-1/2 -translate-x-1/2 flex gap-2 z-30">
           {propertyImages.map((slide, idx) => (
             <button key={slide.url} onClick={() => setCurrentSlide(idx)} className={`h-2 rounded-full transition-all duration-300 ${idx === currentSlide ? 'w-8 bg-white' : 'w-2 bg-white/50 hover:bg-white/80'}`} aria-label={`Go to slide ${idx + 1}: ${slide.label}`} aria-current={idx === currentSlide ? 'true' : undefined} />
@@ -236,14 +264,17 @@ const HomePage: React.FC = () => {
             {featuredLocations.map((loc) => (
               <Link
                 key={loc.name}
-                to={loc.path}
+                to={`/properties/location/${encodeURIComponent(loc.name)}`}
                 className="bg-white/80 backdrop-blur rounded-xl p-5 border border-gray-100 hover:border-primary/30 hover:shadow-lg transition-all duration-300 hover:-translate-y-0.5 text-center"
               >
                 <MapPin className="h-8 w-8 text-primary mx-auto mb-2" />
                 <h3 className="font-semibold text-ink">{loc.name}</h3>
-                <p className="text-sm text-gray-500">{loc.count} listings</p>
+                <p className="text-sm text-gray-500">{loc.count.toLocaleString()} listings</p>
               </Link>
             ))}
+            {featuredLocations.length === 0 && (
+              <p className="col-span-full py-8 text-center text-gray-500">Locations will appear when listings are available.</p>
+            )}
           </div>
         </div>
       </section>
@@ -256,61 +287,8 @@ const HomePage: React.FC = () => {
             <p className="text-lg text-gray-600">Handpicked properties for you</p>
           </div>
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
-            {properties.slice(0, 6).map((property) => (
-              <div
-                key={property.id}
-                className="bg-white rounded-2xl shadow-md overflow-hidden hover:shadow-xl transition-all duration-300 hover:-translate-y-2 group"
-              >
-                <div className="relative overflow-hidden">
-                  <img src={property.images[0]} alt={property.title} className="w-full h-52 object-cover group-hover:scale-105 transition-transform duration-500" />
-                  <div className="absolute bottom-3 right-3 bg-black/60 text-white px-2 py-1 rounded-lg text-xs">{property.images.length} photos</div>
-                  <div className="absolute top-3 left-3 flex flex-col gap-2">
-                    <span className={`px-3 py-1 rounded-full text-sm font-medium w-fit shadow-md ${property.status === 'for-sale' ? 'bg-gold/15 text-navy' : 'bg-light/90 text-accent'}`}>
-                      {property.status === 'for-sale' ? 'For Sale' : 'For Rent'}
-                    </span>
-                    {property.availabilityStatus !== 'available' && (
-                      <span
-                        className={`px-3 py-1 rounded-full text-xs font-medium w-fit shadow-sm ${
-                          property.availabilityStatus === 'sold'
-                            ? 'bg-red-500 text-white'
-                            : 'bg-amber-500 text-white'
-                        }`}
-                      >
-                        {property.availabilityStatus === 'sold' ? 'Sold' : 'Taken'}
-                      </span>
-                    )}
-                  </div>
-                </div>
-                <div className="p-6">
-                  <h3 className="text-lg font-semibold text-ink mb-2 line-clamp-2">{property.title}</h3>
-                  <div className="flex items-center text-gray-600 mb-3">
-                    <MapPin className="h-4 w-4 mr-1 flex-shrink-0" />
-                    <span className="text-sm">{property.location.address.split(',').pop()?.trim() || property.location.city}, {property.location.city}</span>
-                  </div>
-                  <div className="flex items-center justify-between mb-4">
-                    <div className="flex items-center">
-                      <DollarSign className="h-5 w-5 text-gold mr-1" />
-                      <span className="text-xl font-bold text-gold">${property.price.usd.toLocaleString()}</span>
-                    </div>
-                    <span className="text-sm text-gray-500">₦{property.price.ngn.toLocaleString()}</span>
-                  </div>
-                  {property.features.bedrooms && (
-                    <div className="flex items-center text-sm text-gray-600 mb-4">
-                      <span>{property.features.bedrooms} beds</span>
-                      <span className="mx-2">•</span>
-                      <span>{property.features.bathrooms} baths</span>
-                      <span className="mx-2">•</span>
-                      <span>{property.features.area} sqm</span>
-                    </div>
-                  )}
-                  <Link
-                    to={`/property/${property.id}`}
-                    className="w-full inline-flex items-center justify-center gap-2 bg-primary text-white hover:text-white py-2.5 px-4 rounded-xl hover:bg-dark-green focus-visible:bg-dark-green transition-colors font-medium"
-                  >
-                    View Details <ArrowRight className="h-4 w-4" />
-                  </Link>
-                </div>
-              </div>
+            {featuredProperties.map((property, index) => (
+              <PropertyCard key={property.id} property={property} animationIndex={index} />
             ))}
           </div>
           <div className="text-center mt-12">
@@ -347,6 +325,9 @@ const HomePage: React.FC = () => {
                   <p className="text-sm text-gray-500">{t.role}</p>
                 </div>
               ))}
+              {testimonials.length === 0 && (
+                <p className="w-full py-8 text-center text-gray-500">Testimonials will appear here when available.</p>
+              )}
             </div>
           </div>
         </div>
@@ -356,17 +337,15 @@ const HomePage: React.FC = () => {
       <section className="py-16 bg-primary text-white">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="grid grid-cols-2 md:grid-cols-4 gap-8 text-center">
-            {[
-              { value: '10,000+', label: 'Properties Listed' },
-              { value: '5,000+', label: 'Happy Customers' },
-              { value: '500+', label: 'Verified Agents' },
-              { value: '50+', label: 'Cities Covered' },
-            ].map((stat) => (
+            {stats.map((stat) => (
               <div key={stat.label} className="hover:scale-105 transition-transform duration-300">
                 <div className="text-3xl md:text-4xl font-bold mb-1">{stat.value}</div>
                 <div className="text-white/90 text-sm md:text-base">{stat.label}</div>
               </div>
             ))}
+            {stats.length === 0 && (
+              <p className="col-span-full py-4 text-center text-white/80">Statistics will appear when verified platform data is available.</p>
+            )}
           </div>
         </div>
       </section>
@@ -375,7 +354,7 @@ const HomePage: React.FC = () => {
       <section className="py-20 bg-gradient-to-r from-primary to-secondary">
         <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
           <h2 className="text-3xl md:text-4xl font-bold text-white mb-4">Ready to Find Your Property?</h2>
-          <p className="text-white/90 text-lg mb-8">Join thousands of satisfied users. Start searching or list your property today.</p>
+          <p className="text-white/90 text-lg mb-8">Start searching or create an account to list your property.</p>
           <div className="flex flex-col sm:flex-row gap-4 justify-center">
             <Link to="/properties" className="inline-flex items-center justify-center gap-2 bg-white text-primary px-8 py-3 rounded-xl font-semibold hover:bg-gray-100 transition-colors">
               Browse Properties <ArrowRight className="h-4 w-4" />

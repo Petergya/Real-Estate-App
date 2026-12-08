@@ -7,7 +7,6 @@ import {
   Users,
   Home,
   DollarSign,
-  TrendingUp,
   Settings,
   Shield,
   CheckCircle,
@@ -28,8 +27,10 @@ import {
 import PropertyForm from '../components/PropertyForm';
 import type { Property } from '../contexts/PropertyContext';
 import { useNotification, Notification } from '../contexts/NotificationContext';
+import toast from 'react-hot-toast';
+import { requireSupabase, supabase } from '../lib/supabase';
 
-type ManagedUserRole = 'buyer' | 'agent' | 'landlord' | 'admin';
+type ManagedUserRole = 'buyer' | 'seller' | 'agent' | 'landlord' | 'admin';
 
 interface ManagedUser {
   id: string;
@@ -39,31 +40,25 @@ interface ManagedUser {
   status: 'active' | 'invited' | 'suspended';
 }
 
+interface SupportTicket {
+  id: string;
+  subject: string;
+  message: string;
+  user: string;
+  status: 'open' | 'in_progress' | 'resolved';
+  date: string;
+}
+
 const AdminDashboard: React.FC = () => {
-  const { user, activityLogs, logout } = useAuth();
-  const { properties, deleteProperty, getProperty } = useProperty();
+  const { user, activityLogs, logout, deleteAccount } = useAuth();
+  const { properties, deleteProperty, getProperty, updateProperty } = useProperty();
   const { getAllTransactions } = usePayment();
   const { addNotification } = useNotification();
   const [activeTab, setActiveTab] = useState('overview');
   const [editingProperty, setEditingProperty] = useState<Property | null>(null);
   const [propertyFilter, setPropertyFilter] = useState<string>('all');
   const [transactionFilter, setTransactionFilter] = useState<string>('all');
-  const [managedUsers, setManagedUsers] = useState<ManagedUser[]>(() => {
-    if (typeof window === 'undefined') return [];
-    try {
-      const stored = window.localStorage.getItem('admin_managed_users');
-      if (stored) {
-        return JSON.parse(stored) as ManagedUser[];
-      }
-    } catch {
-      // ignore
-    }
-    return [
-      { id: '1', name: 'Current Admin', email: user?.email || 'admin@example.com', role: 'admin', status: 'active' },
-      { id: '2', name: 'Jane Doe', email: 'jane@example.com', role: 'agent', status: 'active' },
-      { id: '3', name: 'Michael Smith', email: 'michael@example.com', role: 'buyer', status: 'active' },
-    ];
-  });
+  const [managedUsers, setManagedUsers] = useState<ManagedUser[]>([]);
 
   const [inviteEmail, setInviteEmail] = useState('');
   const [inviteName, setInviteName] = useState('');
@@ -74,14 +69,65 @@ const AdminDashboard: React.FC = () => {
   const [notifType, setNotifType] = useState<Notification['type']>('system');
   const [notifRole, setNotifRole] = useState<'all' | 'admin' | 'user'>('all');
   const [notifStatus, setNotifStatus] = useState<'idle' | 'success' | 'error'>('idle');
-  const [supportTickets] = useState([
-    { id: '1', subject: 'Cannot upload property images', user: 'john@email.com', status: 'open', date: '2024-02-15' },
-    { id: '2', subject: 'Payment not reflecting', user: 'mary@email.com', status: 'in progress', date: '2024-02-14' },
-  ]);
+  const [supportTickets, setSupportTickets] = useState<SupportTicket[]>([]);
 
   useEffect(() => {
     window.scrollTo(0, 0);
   }, [activeTab]);
+
+  useEffect(() => {
+    if (!supabase || user?.role !== 'admin') return undefined;
+    let active = true;
+    const loadManagedData = async () => {
+      const client = requireSupabase();
+      const { data: users, error: usersError } = await client
+        .from('profiles')
+        .select('id,email,full_name,role,account_status,is_verified')
+        .order('created_at', { ascending: false });
+      if (usersError) {
+        console.error('Could not load admin user records', usersError.message);
+      } else if (active) {
+        setManagedUsers((users || []).map((managedUser) => ({
+          id: managedUser.id,
+          name: managedUser.full_name || managedUser.email,
+          email: managedUser.email,
+          role: managedUser.role as ManagedUserRole,
+          status: !managedUser.is_verified ? 'invited' : managedUser.account_status,
+        })));
+      }
+
+      const { data: tickets, error: ticketsError } = await client
+        .from('support_tickets')
+        .select('id,user_id,subject,message,status,created_at')
+        .order('created_at', { ascending: false });
+      if (ticketsError) {
+        console.error('Could not load support tickets', ticketsError.message);
+      } else if (active) {
+        const userIds = Array.from(new Set((tickets || []).map((ticket) => ticket.user_id)));
+        const { data: ticketUsers, error: ticketUsersError } = userIds.length
+          ? await client.from('profiles').select('id,email').in('id', userIds)
+          : { data: [], error: null };
+        if (ticketUsersError) {
+          console.error('Could not load support ticket contacts', ticketUsersError.message);
+        } else {
+          const emails = new Map((ticketUsers || []).map((ticketUser) => [ticketUser.id, ticketUser.email]));
+          setSupportTickets((tickets || []).map((ticket) => ({
+            id: ticket.id,
+            subject: ticket.subject,
+            message: ticket.message,
+            user: emails.get(ticket.user_id) || 'Deleted account',
+            status: ticket.status,
+            date: ticket.created_at,
+          })));
+        }
+      }
+    };
+
+    void loadManagedData();
+    return () => {
+      active = false;
+    };
+  }, [user?.id, user?.role]);
 
   const navigate = useNavigate();
   const allTransactions = getAllTransactions();
@@ -117,22 +163,12 @@ const AdminDashboard: React.FC = () => {
     return Array.from(sessions.values());
   }, [activityLogs, managedUsers]);
 
-  useEffect(() => {
-    if (typeof window === 'undefined') return;
-    try {
-      window.localStorage.setItem('admin_managed_users', JSON.stringify(managedUsers));
-    } catch {
-      // ignore
-    }
-  }, [managedUsers]);
-
   const stats = {
-    totalUsers: managedUsers.length + 1247,
+    totalUsers: managedUsers.length,
     totalProperties: properties.length,
     totalTransactions: allTransactions.length,
-    totalRevenue: allTransactions.reduce((sum, t) => sum + (t.status === 'completed' ? t.amount.usd : 0), 0) || 2450000,
-    totalRevenueNgn: allTransactions.reduce((sum, t) => sum + (t.status === 'completed' ? t.amount.ngn : 0), 0) || 3675000000,
-    pendingApprovals: properties.filter(p => p.availabilityStatus === 'available').length,
+    totalRevenueNgn: allTransactions.reduce((sum, t) => sum + (t.status === 'completed' ? t.amount.ngn : 0), 0),
+    pendingApprovals: properties.filter(p => p.approvalStatus === 'pending').length,
     activeListings: properties.filter(p => p.status === 'for-sale' || p.status === 'for-rent').length,
     houses: properties.filter(p => p.type === 'house').length,
     apartments: properties.filter(p => p.type === 'apartment').length,
@@ -148,6 +184,82 @@ const AdminDashboard: React.FC = () => {
     ? allTransactions
     : allTransactions.filter(t => t.status === transactionFilter);
 
+  const revenueByMonth = React.useMemo(() => {
+    const now = new Date();
+    return Array.from({ length: 6 }, (_, index) => {
+      const monthDate = new Date(now.getFullYear(), now.getMonth() - (5 - index), 1);
+      const total = allTransactions
+        .filter((transaction) => {
+          const created = new Date(transaction.createdAt);
+          return transaction.status === 'completed'
+            && created.getFullYear() === monthDate.getFullYear()
+            && created.getMonth() === monthDate.getMonth();
+        })
+        .reduce((sum, transaction) => sum + transaction.amount.ngn, 0);
+      return { label: monthDate.toLocaleDateString(undefined, { month: 'short' }), total };
+    });
+  }, [allTransactions]);
+  const userGrowthByMonth = React.useMemo(() => {
+    const now = new Date();
+    return Array.from({ length: 6 }, (_, index) => {
+      const monthDate = new Date(now.getFullYear(), now.getMonth() - (5 - index), 1);
+      const total = activityLogs.filter((log) => {
+        const created = new Date(log.timestamp);
+        return log.action === 'register'
+          && created.getFullYear() === monthDate.getFullYear()
+          && created.getMonth() === monthDate.getMonth();
+      }).length;
+      return { label: monthDate.toLocaleDateString(undefined, { month: 'short' }), total };
+    });
+  }, [activityLogs]);
+
+  const downloadCsv = (filename: string, rows: string[][]) => {
+    const content = rows.map((row) => row.map((value) => `"${value.replace(/"/g, '""')}"`).join(',')).join('\r\n');
+    const url = URL.createObjectURL(new Blob([content], { type: 'text/csv;charset=utf-8' }));
+    const anchor = document.createElement('a');
+    anchor.href = url;
+    anchor.download = filename;
+    anchor.click();
+    URL.revokeObjectURL(url);
+  };
+
+  const exportProperties = () => {
+    downloadCsv('habixa-properties.csv', [
+      ['ID', 'Title', 'Type', 'Listing', 'Approval', 'Availability', 'City', 'Price NGN', 'Deposit NGN', 'Owner'],
+      ...properties.map((property) => [
+        property.id,
+        property.title,
+        property.type,
+        property.status,
+        property.approvalStatus || 'approved',
+        property.availabilityStatus,
+        property.location.city,
+        String(property.price.ngn),
+        String(property.paymentAmountNgn || ''),
+        property.owner.name,
+      ]),
+    ]);
+  };
+
+  const exportTransactions = (months: number, label: string) => {
+    const cutoff = new Date();
+    cutoff.setMonth(cutoff.getMonth() - months);
+    const rows = allTransactions
+      .filter((transaction) => new Date(transaction.createdAt) >= cutoff)
+      .map((transaction) => [
+        transaction.id,
+        transaction.reference,
+        transaction.propertyId || '',
+        String(transaction.amount.ngn),
+        transaction.status,
+        transaction.createdAt,
+      ]);
+    downloadCsv(`habixa-${label}-transactions.csv`, [
+      ['ID', 'Paystack Reference', 'Property ID', 'Amount NGN', 'Status', 'Created At'],
+      ...rows,
+    ]);
+  };
+
   const tabs = [
     { id: 'overview', label: 'Overview', icon: LayoutDashboard },
     { id: 'properties', label: 'Properties', icon: Home },
@@ -161,16 +273,37 @@ const AdminDashboard: React.FC = () => {
   ];
 
   const handlePropertyAction = (propertyId: string, action: 'approve' | 'reject' | 'delete') => {
-    if (action === 'delete') deleteProperty(propertyId);
+    const operation = action === 'delete'
+      ? deleteProperty(propertyId)
+      : updateProperty(propertyId, { approvalStatus: action === 'approve' ? 'approved' : 'rejected' });
+    void operation.then(() => {
+      toast.success(action === 'delete' ? 'Property deleted.' : `Property ${action === 'approve' ? 'approved' : 'rejected'}.`);
+    }).catch((error: unknown) => {
+      toast.error(error instanceof Error ? error.message : 'Could not update the property.');
+    });
   };
 
-  const updateUserRole = (userId: string, role: ManagedUserRole) => {
+  const updateUserRole = async (userId: string, role: ManagedUserRole) => {
+    const { error } = await requireSupabase()
+      .from('profiles')
+      .update({ role })
+      .eq('id', userId);
+    if (error) {
+      toast.error(`Could not update the user role: ${error.message}`);
+      return;
+    }
     setManagedUsers(prev => prev.map(u => (u.id === userId ? { ...u, role } : u)));
   };
 
-  const deleteUser = (userId: string) => {
+  const deleteUser = async (userId: string) => {
     if (window.confirm('Are you sure you want to delete this user account?')) {
-      setManagedUsers(prev => prev.filter(u => u.id !== userId));
+      try {
+        await deleteAccount(userId);
+        setManagedUsers(prev => prev.filter(u => u.id !== userId));
+        toast.success('User account deleted.');
+      } catch (error) {
+        toast.error(error instanceof Error ? error.message : 'Could not delete the user account.');
+      }
     }
   };
 
@@ -198,37 +331,81 @@ const AdminDashboard: React.FC = () => {
     );
   }
 
-  const toggleUserStatus = (userId: string) => {
+  const toggleUserStatus = async (userId: string) => {
+    const target = managedUsers.find((managedUser) => managedUser.id === userId);
+    if (!target) return;
+    if (target.status === 'invited') {
+      toast.error('This administrator must accept the invitation before account controls are available.');
+      return;
+    }
+    const nextStatus = target.status === 'suspended' ? 'active' : 'suspended';
+    const { error } = await requireSupabase()
+      .from('profiles')
+      .update({ account_status: nextStatus })
+      .eq('id', userId);
+    if (error) {
+      toast.error(`Could not update account status: ${error.message}`);
+      return;
+    }
     setManagedUsers(prev => prev.map(u =>
-      u.id === userId ? { ...u, status: u.status === 'suspended' ? 'active' : 'suspended' } : u
+      u.id === userId ? { ...u, status: nextStatus } : u
     ));
   };
 
-  const handleInviteSubmit = (e: React.FormEvent) => {
+  const updateSupportTicket = async (ticketId: string, status: SupportTicket['status']) => {
+    const { error } = await requireSupabase()
+      .from('support_tickets')
+      .update({ status })
+      .eq('id', ticketId);
+    if (error) {
+      toast.error(`Could not update the support request: ${error.message}`);
+      return;
+    }
+    setSupportTickets((previous) => previous.map((ticket) => ticket.id === ticketId ? { ...ticket, status } : ticket));
+  };
+
+  const handleInviteSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!inviteEmail.trim()) return;
-    setManagedUsers(prev => [...prev, {
-      id: Date.now().toString(),
-      name: inviteName.trim() || inviteEmail.split('@')[0],
-      email: inviteEmail.trim(),
-      role: 'admin',
-      status: 'invited'
-    }]);
+    const { error } = await requireSupabase().functions.invoke('admin-invite-user', {
+      body: { email: inviteEmail.trim(), name: inviteName.trim() },
+    });
+    if (error) {
+      toast.error(`Could not invite administrator: ${error.message}`);
+      return;
+    }
+    toast.success('Administrator invitation sent.');
     setInviteEmail('');
     setInviteName('');
+    const { data, error: loadError } = await requireSupabase()
+      .from('profiles')
+      .select('id,email,full_name,role,account_status,is_verified')
+      .order('created_at', { ascending: false });
+    if (loadError) toast.error(`Invitation succeeded, but the user list could not refresh: ${loadError.message}`);
+    else setManagedUsers((data || []).map((managedUser) => ({
+      id: managedUser.id,
+      name: managedUser.full_name || managedUser.email,
+      email: managedUser.email,
+      role: managedUser.role as ManagedUserRole,
+      status: !managedUser.is_verified ? 'invited' : managedUser.account_status,
+    })));
   };
 
-  const handleLogout = () => {
-    logout();
-    navigate('/');
+  const handleLogout = async () => {
+    try {
+      await logout();
+      navigate('/');
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : 'Could not sign out.');
+    }
   };
 
-  const handleSendNotification = (e: React.FormEvent) => {
+  const handleSendNotification = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!notifTitle.trim() || !notifMessage.trim()) return;
 
     try {
-      addNotification({
+      await addNotification({
         title: notifTitle,
         message: notifMessage,
         type: notifType,
@@ -238,7 +415,8 @@ const AdminDashboard: React.FC = () => {
       setNotifTitle('');
       setNotifMessage('');
       setTimeout(() => setNotifStatus('idle'), 3000);
-    } catch {
+    } catch (error) {
+      console.error('Notification broadcast failed', error);
       setNotifStatus('error');
       setTimeout(() => setNotifStatus('idle'), 3000);
     }
@@ -360,8 +538,7 @@ const AdminDashboard: React.FC = () => {
                   <DollarSign className="h-8 w-8 text-amber-400 mb-3" />
                   <p className="text-slate-400 text-sm">Revenue</p>
                   <p className="text-2xl font-bold text-white mt-1">
-                    ${stats.totalRevenue.toLocaleString()}
-                    <span className="text-sm font-normal text-slate-400 block mt-1">₦{stats.totalRevenueNgn.toLocaleString()}</span>
+                    ₦{stats.totalRevenueNgn.toLocaleString()}
                   </p>
                 </div>
                 <div className="bg-slate-800 rounded-xl p-6 border border-slate-700">
@@ -412,22 +589,23 @@ const AdminDashboard: React.FC = () => {
                   <div className="bg-slate-800 rounded-xl p-6 border border-slate-700">
                     <h3 className="text-lg font-semibold text-white mb-4">Recent Activity</h3>
                     <div className="space-y-3">
-                      {[
-                        { icon: CheckCircle, color: 'text-emerald-400', bg: 'bg-emerald-500/20', text: 'New property approved', time: '2 min ago' },
-                        { icon: Users, color: 'text-gold', bg: 'bg-gold/100/20', text: 'New user registered', time: '15 min ago' },
-                        { icon: DollarSign, color: 'text-amber-400', bg: 'bg-amber-500/20', text: 'Payment processed', time: '1 hr ago' },
-                      ].map((a) => {
-                        const Icon = a.icon;
+                      {activityLogs.slice(0, 3).map((log) => {
+                        const activityText = log.action === 'login'
+                          ? `${log.userName} signed in`
+                          : log.action === 'register'
+                            ? `${log.userName} registered`
+                            : `${log.userName} signed out`;
                         return (
-                          <div key={a.text} className="flex items-center space-x-3 p-3 rounded-lg bg-slate-700/50">
-                            <div className={`p-2 rounded-lg ${a.bg}`}><Icon className={`h-4 w-4 ${a.color}`} /></div>
+                          <div key={log.id} className="flex items-center space-x-3 p-3 rounded-lg bg-slate-700/50">
+                            <div className="rounded-lg bg-gold/20 p-2"><Activity className="h-4 w-4 text-gold" /></div>
                             <div className="flex-1 min-w-0">
-                              <p className="text-sm font-medium text-white">{a.text}</p>
-                              <p className="text-xs text-slate-400">{a.time}</p>
+                              <p className="text-sm font-medium text-white">{activityText}</p>
+                              <p className="text-xs text-slate-400">{new Date(log.timestamp).toLocaleString()}</p>
                             </div>
                           </div>
                         );
                       })}
+                      {activityLogs.length === 0 && <p className="text-sm text-slate-400">No account activity recorded.</p>}
                     </div>
                   </div>
 
@@ -469,10 +647,21 @@ const AdminDashboard: React.FC = () => {
                     <h3 className="text-lg font-semibold text-white mb-4">System Health</h3>
                     <div className="space-y-3">
                       {[
-                        { label: 'Server', status: 'Online', ok: true },
-                        { label: 'Database', status: 'Connected', ok: true },
-                        { label: 'Payment Gateway', status: 'Active', ok: true },
-                        { label: 'Email Service', status: 'Degraded', ok: false },
+                        {
+                          label: 'Supabase',
+                          status: supabase ? 'Configured' : 'Not configured',
+                          ok: Boolean(supabase),
+                        },
+                        {
+                          label: 'Paystack',
+                          status: supabase ? 'Edge function required' : 'Unavailable',
+                          ok: false,
+                        },
+                        {
+                          label: 'Email verification',
+                          status: supabase ? 'Supabase Auth settings' : 'Unavailable',
+                          ok: false,
+                        },
                       ].map((s) => (
                         <div key={s.label} className="flex justify-between items-center">
                           <span className="text-slate-300">{s.label}</span>
@@ -542,7 +731,7 @@ const AdminDashboard: React.FC = () => {
                     <Plus className="h-4 w-4 mr-2" />
                     Add Property
                   </button>
-                  <button className="inline-flex items-center px-4 py-2 bg-slate-700 text-slate-300 rounded-lg hover:bg-slate-600 text-sm font-medium">
+                  <button onClick={exportProperties} className="inline-flex items-center px-4 py-2 bg-slate-700 text-slate-300 rounded-lg hover:bg-slate-600 text-sm font-medium">
                     Export
                   </button>
                 </div>
@@ -592,8 +781,12 @@ const AdminDashboard: React.FC = () => {
                             >
                               <Edit className="h-4 w-4" />
                             </button>
-                            <button className="p-2 text-emerald-400 hover:text-emerald-300 rounded" title="Approve"><CheckCircle className="h-4 w-4" /></button>
-                            <button className="p-2 text-amber-400 hover:text-amber-300 rounded" title="Reject"><XCircle className="h-4 w-4" /></button>
+                            {p.approvalStatus === 'pending' && (
+                              <>
+                                <button onClick={() => handlePropertyAction(p.id, 'approve')} className="p-2 text-emerald-400 hover:text-emerald-300 rounded" title="Approve"><CheckCircle className="h-4 w-4" /></button>
+                                <button onClick={() => handlePropertyAction(p.id, 'reject')} className="p-2 text-amber-400 hover:text-amber-300 rounded" title="Reject"><XCircle className="h-4 w-4" /></button>
+                              </>
+                            )}
                             <button onClick={() => handlePropertyAction(p.id, 'delete')} className="p-2 text-red-400 hover:text-red-300 rounded" title="Delete"><Trash2 className="h-4 w-4" /></button>
                           </div>
                         </td>
@@ -638,8 +831,12 @@ const AdminDashboard: React.FC = () => {
                       >
                         Edit
                       </button>
-                      <button onClick={() => handlePropertyAction(p.id, 'approve')} className="rounded bg-slate-700 px-3 py-2 text-xs text-emerald-400 hover:bg-slate-600">Approve</button>
-                      <button onClick={() => handlePropertyAction(p.id, 'reject')} className="rounded bg-slate-700 px-3 py-2 text-xs text-amber-400 hover:bg-slate-600">Reject</button>
+                      {p.approvalStatus === 'pending' && (
+                        <>
+                          <button onClick={() => handlePropertyAction(p.id, 'approve')} className="rounded bg-slate-700 px-3 py-2 text-xs text-emerald-400 hover:bg-slate-600">Approve</button>
+                          <button onClick={() => handlePropertyAction(p.id, 'reject')} className="rounded bg-slate-700 px-3 py-2 text-xs text-amber-400 hover:bg-slate-600">Reject</button>
+                        </>
+                      )}
                       <button onClick={() => handlePropertyAction(p.id, 'delete')} className="rounded bg-slate-700 px-3 py-2 text-xs text-red-400 hover:bg-slate-600">Delete</button>
                     </div>
                   </article>
@@ -701,6 +898,7 @@ const AdminDashboard: React.FC = () => {
                             className="px-2 py-1 bg-slate-700 border border-slate-600 rounded text-sm text-white"
                           >
                             <option value="buyer">Buyer</option>
+                            <option value="seller">Seller</option>
                             <option value="agent">Agent</option>
                             <option value="landlord">Landlord</option>
                             <option value="admin">Admin</option>
@@ -719,9 +917,11 @@ const AdminDashboard: React.FC = () => {
                             {u.role !== 'admin' && (
                               <button onClick={() => updateUserRole(u.id, 'admin')} className="text-xs text-gold hover:text-gold">Make Admin</button>
                             )}
-                            <button onClick={() => toggleUserStatus(u.id)} className="text-xs text-amber-400 hover:text-amber-300">
-                              {u.status === 'suspended' ? 'Activate' : 'Suspend'}
-                            </button>
+                            {u.status !== 'invited' && (
+                              <button onClick={() => { void toggleUserStatus(u.id); }} className="text-xs text-amber-400 hover:text-amber-300">
+                                {u.status === 'suspended' ? 'Activate' : 'Suspend'}
+                              </button>
+                            )}
                             <button onClick={() => deleteUser(u.id)} className="text-xs text-red-400 hover:text-red-300">
                               Delete
                             </button>
@@ -771,8 +971,7 @@ const AdminDashboard: React.FC = () => {
                             <td className="px-6 py-4 text-sm font-mono text-slate-300">#{t.id.slice(-8)}</td>
                             <td className="px-6 py-4 text-sm text-white">{prop?.title || 'Unknown'}</td>
                             <td className="px-6 py-4 text-sm font-medium text-white">
-                              ${t.amount.usd.toLocaleString()}
-                              <span className="text-xs text-slate-400 font-normal block mt-1">₦{t.amount.ngn.toLocaleString()}</span>
+                              ₦{t.amount.ngn.toLocaleString()}
                             </td>
                             <td className="px-6 py-4">
                               <span className={`px-2 py-1 text-xs rounded-full ${
@@ -806,10 +1005,18 @@ const AdminDashboard: React.FC = () => {
                   <BarChart3 className="h-5 w-5 mr-2 text-gold" />
                   Revenue Report
                 </h3>
-                <div className="h-64 flex items-center justify-center rounded-lg bg-slate-700/50 border border-slate-600">
-                  <div className="text-center text-slate-400">
-                    <TrendingUp className="h-12 w-12 mx-auto mb-2 opacity-50" />
-                    <p>Revenue chart would display here</p>
+                <div className="h-64 rounded-lg bg-slate-700/50 border border-slate-600 p-4">
+                  <div className="flex h-full items-end justify-around gap-3">
+                    {revenueByMonth.map((month) => (
+                      <div key={month.label} className="flex h-full flex-1 flex-col items-center justify-end gap-2">
+                        <span className="text-xs text-slate-300">₦{month.total.toLocaleString()}</span>
+                        <div
+                          className="w-full max-w-12 rounded-t bg-gold"
+                          style={{ height: `${Math.max(4, (month.total / Math.max(1, ...revenueByMonth.map((item) => item.total))) * 70)}%` }}
+                        />
+                        <span className="text-xs text-slate-400">{month.label}</span>
+                      </div>
+                    ))}
                   </div>
                 </div>
               </div>
@@ -818,19 +1025,27 @@ const AdminDashboard: React.FC = () => {
                   <FileText className="h-5 w-5 mr-2 text-gold" />
                   User Growth
                 </h3>
-                <div className="h-64 flex items-center justify-center rounded-lg bg-slate-700/50 border border-slate-600">
-                  <div className="text-center text-slate-400">
-                    <Users className="h-12 w-12 mx-auto mb-2 opacity-50" />
-                    <p>User growth chart would display here</p>
+                <div className="h-64 rounded-lg bg-slate-700/50 border border-slate-600 p-4">
+                  <div className="flex h-full items-end justify-around gap-3">
+                    {userGrowthByMonth.map((month) => (
+                      <div key={month.label} className="flex h-full flex-1 flex-col items-center justify-end gap-2">
+                        <span className="text-xs text-slate-300">{month.total}</span>
+                        <div
+                          className="w-full max-w-12 rounded-t bg-emerald-500"
+                          style={{ height: `${Math.max(4, (month.total / Math.max(1, ...userGrowthByMonth.map((item) => item.total))) * 70)}%` }}
+                        />
+                        <span className="text-xs text-slate-400">{month.label}</span>
+                      </div>
+                    ))}
                   </div>
                 </div>
               </div>
               <div className="lg:col-span-2 bg-slate-800 rounded-xl p-6 border border-slate-700">
                 <h3 className="text-lg font-semibold text-white mb-4">Generate Report</h3>
                 <div className="flex flex-wrap gap-3">
-                  <button className="px-4 py-2 bg-navy text-white rounded-lg hover:bg-secondary">Monthly Report</button>
-                  <button className="px-4 py-2 bg-slate-700 text-slate-300 rounded-lg hover:bg-slate-600">Quarterly Report</button>
-                  <button className="px-4 py-2 bg-slate-700 text-slate-300 rounded-lg hover:bg-slate-600">Yearly Report</button>
+                  <button onClick={() => exportTransactions(1, 'monthly')} className="px-4 py-2 bg-navy text-white rounded-lg hover:bg-secondary">Monthly Report</button>
+                  <button onClick={() => exportTransactions(3, 'quarterly')} className="px-4 py-2 bg-slate-700 text-slate-300 rounded-lg hover:bg-slate-600">Quarterly Report</button>
+                  <button onClick={() => exportTransactions(12, 'yearly')} className="px-4 py-2 bg-slate-700 text-slate-300 rounded-lg hover:bg-slate-600">Yearly Report</button>
                 </div>
               </div>
             </div>
@@ -843,6 +1058,7 @@ const AdminDashboard: React.FC = () => {
                 <thead className="bg-slate-700/50">
                   <tr>
                     <th className="px-6 py-3 text-left text-xs font-medium text-slate-400 uppercase">Subject</th>
+                    <th className="px-6 py-3 text-left text-xs font-medium text-slate-400 uppercase">Message</th>
                     <th className="px-6 py-3 text-left text-xs font-medium text-slate-400 uppercase">User</th>
                     <th className="px-6 py-3 text-left text-xs font-medium text-slate-400 uppercase">Status</th>
                     <th className="px-6 py-3 text-left text-xs font-medium text-slate-400 uppercase">Date</th>
@@ -852,13 +1068,21 @@ const AdminDashboard: React.FC = () => {
                   {supportTickets.map((t) => (
                     <tr key={t.id} className="hover:bg-slate-700/30">
                       <td className="px-6 py-4 text-sm font-medium text-white">{t.subject}</td>
+                      <td className="max-w-sm px-6 py-4 text-sm text-slate-300">{t.message}</td>
                       <td className="px-6 py-4 text-sm text-slate-400">{t.user}</td>
                       <td className="px-6 py-4">
-                        <span className={`px-2 py-1 text-xs rounded-full ${
-                          t.status === 'open' ? 'bg-amber-500/20 text-amber-400' : 'bg-gold/100/20 text-gold'
-                        }`}>{t.status}</span>
+                        <select
+                          value={t.status}
+                          onChange={(event) => void updateSupportTicket(t.id, event.target.value as SupportTicket['status'])}
+                          className="rounded bg-slate-700 px-2 py-1 text-xs text-white"
+                          aria-label={`Update status for ${t.subject}`}
+                        >
+                          <option value="open">Open</option>
+                          <option value="in_progress">In progress</option>
+                          <option value="resolved">Resolved</option>
+                        </select>
                       </td>
-                      <td className="px-6 py-4 text-sm text-slate-400">{t.date}</td>
+                      <td className="px-6 py-4 text-sm text-slate-400">{new Date(t.date).toLocaleDateString()}</td>
                     </tr>
                   ))}
                 </tbody>

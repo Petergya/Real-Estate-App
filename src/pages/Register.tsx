@@ -14,24 +14,57 @@ const Register: React.FC = () => {
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const { register } = useAuth();
+  const [errorMessage, setErrorMessage] = useState('');
+  const { register, signInWithGoogle } = useAuth();
   const navigate = useNavigate();
 
   const handleSubmit = async (event: React.FormEvent) => {
     event.preventDefault();
+    setErrorMessage('');
+    if (!name.trim() || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) {
+      setErrorMessage('Enter your name and a valid email address.');
+      return;
+    }
+    if (password.length < 8) {
+      setErrorMessage('Your password must be at least 8 characters long.');
+      return;
+    }
     if (password !== confirmPassword) {
-      toast.error('Passwords do not match.');
+      setErrorMessage('Passwords do not match.');
       return;
     }
 
     setIsSubmitting(true);
     try {
-      await register({ name, email, phone, role, password });
-      toast.success('Demo account created for this browser session.');
-      navigate('/dashboard', { replace: true });
+      const emailConfirmationRequired = await register({ name, email, phone, role, password });
+      if (emailConfirmationRequired) {
+        toast.success('Account created. Check your email to confirm it before signing in.');
+        navigate('/login', {
+          replace: true,
+          state: { message: 'We sent a confirmation link to your email. Confirm your address before signing in.' },
+        });
+      } else {
+        toast.success('Account created successfully.');
+        navigate('/dashboard', { replace: true });
+      }
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : 'Unable to create a demo account.');
+      const message = error instanceof Error ? error.message : 'Unable to create an account.';
+      setErrorMessage(message);
+      toast.error(message);
     } finally {
+      setIsSubmitting(false);
+    }
+  };
+
+  const handleGoogleSignUp = async () => {
+    setErrorMessage('');
+    setIsSubmitting(true);
+    try {
+      await signInWithGoogle();
+    } catch (error) {
+      const message = error instanceof Error ? error.message : 'Unable to continue with Google.';
+      setErrorMessage(message);
+      toast.error(message);
       setIsSubmitting(false);
     }
   };
@@ -48,9 +81,24 @@ const Register: React.FC = () => {
 
       <div className="mt-8 mx-auto w-full max-w-md">
         <div className="bg-white py-8 px-4 shadow sm:rounded-lg sm:px-10">
-          <p className="mb-6 rounded-md border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">
-            Demo accounts stay in this browser tab session and are not real or secure accounts. Do not use a real or reused password.
+          {errorMessage && <p role="alert" className="mb-5 rounded-md border border-red-200 bg-red-50 p-3 text-sm text-red-700">{errorMessage}</p>}
+          <button
+            type="button"
+            onClick={handleGoogleSignUp}
+            disabled={isSubmitting}
+            className="mb-5 flex w-full items-center justify-center gap-2 rounded-md border border-gray-300 bg-white px-4 py-3 font-medium text-gray-700 hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-60"
+          >
+            <span aria-hidden="true" className="font-bold text-primary">G</span>
+            Continue with Google
+          </button>
+          <p className="-mt-3 mb-5 text-center text-xs text-gray-500">
+            New Google accounts use the Buyer role. Use the email form to choose Seller or Agent.
           </p>
+          <div className="mb-5 flex items-center gap-3 text-xs text-gray-500">
+            <span className="h-px flex-1 bg-gray-200" />
+            <span>or create an account with email</span>
+            <span className="h-px flex-1 bg-gray-200" />
+          </div>
           <form className="space-y-5" onSubmit={handleSubmit}>
             <div>
               <label htmlFor="name" className="block text-sm font-medium text-gray-700">Full name</label>
@@ -61,7 +109,7 @@ const Register: React.FC = () => {
                   autoComplete="name"
                   required
                   value={name}
-                  onChange={(event) => setName(event.target.value)}
+                  onChange={(event) => { setName(event.target.value); setErrorMessage(''); }}
                   className="block w-full rounded-md border border-gray-300 py-2 pl-10 pr-3 focus:border-primary focus:outline-none focus:ring-primary"
                   placeholder="Enter your full name"
                 />
@@ -77,7 +125,7 @@ const Register: React.FC = () => {
                   autoComplete="email"
                   required
                   value={email}
-                  onChange={(event) => setEmail(event.target.value)}
+                  onChange={(event) => { setEmail(event.target.value); setErrorMessage(''); }}
                   className="block w-full rounded-md border border-gray-300 py-2 pl-10 pr-3 focus:border-primary focus:outline-none focus:ring-primary"
                   placeholder="Enter your email"
                 />
@@ -107,8 +155,8 @@ const Register: React.FC = () => {
                 className="mt-1 block w-full rounded-md border border-gray-300 bg-white px-3 py-2 focus:border-primary focus:outline-none focus:ring-primary"
               >
                 <option value="buyer">Buyer</option>
+                <option value="seller">Seller</option>
                 <option value="agent">Agent</option>
-                <option value="landlord">Landlord</option>
               </select>
             </div>
             <div>
@@ -119,12 +167,12 @@ const Register: React.FC = () => {
                   id="password"
                   type={showPassword ? 'text' : 'password'}
                   autoComplete="new-password"
-                  minLength={6}
+                  minLength={8}
                   required
                   value={password}
-                  onChange={(event) => setPassword(event.target.value)}
+                  onChange={(event) => { setPassword(event.target.value); setErrorMessage(''); }}
                   className="block w-full rounded-md border border-gray-300 py-2 pl-10 pr-10 focus:border-primary focus:outline-none focus:ring-primary"
-                  placeholder="At least 6 characters"
+                  placeholder="At least 8 characters"
                 />
                 <button
                   type="button"
@@ -145,10 +193,10 @@ const Register: React.FC = () => {
                   id="confirmPassword"
                   type={showConfirmPassword ? 'text' : 'password'}
                   autoComplete="new-password"
-                  minLength={6}
+                  minLength={8}
                   required
                   value={confirmPassword}
-                  onChange={(event) => setConfirmPassword(event.target.value)}
+                  onChange={(event) => { setConfirmPassword(event.target.value); setErrorMessage(''); }}
                   className="block w-full rounded-md border border-gray-300 py-2 pl-10 pr-10 focus:border-primary focus:outline-none focus:ring-primary"
                   placeholder="Repeat your password"
                 />

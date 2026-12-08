@@ -18,6 +18,7 @@ import toast from 'react-hot-toast';
 import Sheet from './Sheet';
 
 import type { Property } from '../contexts/PropertyContext';
+import { requireSupabase } from '../lib/supabase';
 
 interface PropertyFormProps {
   onClose?: () => void;
@@ -36,6 +37,7 @@ const PropertyForm: React.FC<PropertyFormProps> = ({ onClose, editProperty }) =>
       usd: editProperty?.price.usd || '',
       ngn: editProperty?.price.ngn || ''
     },
+    paymentAmountNgn: editProperty?.paymentAmountNgn?.toString() || '',
     type: editProperty?.type || 'apartment',
     status: editProperty?.status || 'for-sale',
     availabilityStatus: editProperty?.availabilityStatus || 'available',
@@ -176,7 +178,16 @@ const PropertyForm: React.FC<PropertyFormProps> = ({ onClose, editProperty }) =>
 
   const uploadMedia = async (file: Blob) => {
     if (file.size > 20 * 1024 * 1024) throw new Error('Media files must be smaller than 20 MB.');
-    return URL.createObjectURL(file);
+    if (!user) throw new Error('Sign in before uploading property media.');
+    const extension = file.type.split('/')[1]?.replace(/[^a-zA-Z0-9]/g, '') || 'bin';
+    const path = `${user.id}/${crypto.randomUUID()}.${extension}`;
+    const client = requireSupabase();
+    const { error } = await client
+      .storage
+      .from('property-media')
+      .upload(path, file, { contentType: file.type, upsert: false });
+    if (error) throw new Error(`Could not upload property media: ${error.message}`);
+    return client.storage.from('property-media').getPublicUrl(path).data.publicUrl;
   };
 
   const handlePhotoTaken = async (photoData: string) => {
@@ -187,7 +198,7 @@ const PropertyForm: React.FC<PropertyFormProps> = ({ onClose, editProperty }) =>
         ...prev,
         images: [...prev.images, imageUrl]
       }));
-      toast.success('Photo added for this demo session only.');
+      toast.success('Photo uploaded.');
     } catch (error) {
       console.error('Photo upload failed', error);
       toast.error(error instanceof Error ? error.message : 'Photo upload failed.');
@@ -201,7 +212,7 @@ const PropertyForm: React.FC<PropertyFormProps> = ({ onClose, editProperty }) =>
         ...prev,
         videos: [...prev.videos, videoUrl]
       }));
-      toast.success('Video added for this demo session only.');
+      toast.success('Video uploaded.');
     } catch (error) {
       console.error('Video upload failed', error);
       toast.error(error instanceof Error ? error.message : 'Video upload failed.');
@@ -220,7 +231,7 @@ const PropertyForm: React.FC<PropertyFormProps> = ({ onClose, editProperty }) =>
       } else {
         setFormData(prev => ({ ...prev, images: [...prev.images, mediaUrl] }));
       }
-      toast.success(`${file.type.startsWith('image/') ? 'Image' : 'Video'} added for this demo session only.`);
+      toast.success(`${file.type.startsWith('image/') ? 'Image' : 'Video'} uploaded.`);
     } catch (error) {
       console.error('Media upload failed', error);
       toast.error(error instanceof Error ? error.message : 'Media upload failed.');
@@ -245,6 +256,13 @@ const PropertyForm: React.FC<PropertyFormProps> = ({ onClose, editProperty }) =>
       toast.error('Please add at least one image');
       return;
     }
+    if (formData.paymentAmountNgn) {
+      const paymentAmountNgn = Number(formData.paymentAmountNgn);
+      if (!Number.isSafeInteger(paymentAmountNgn) || paymentAmountNgn <= 0) {
+        toast.error('Enter a positive whole-number booking or deposit amount in NGN.');
+        return;
+      }
+    }
 
     const { plotType, topography, hasSurveyPlan, hasCOO, accessRoad, ...restFormData } = formData;
     const propertyData = {
@@ -253,6 +271,7 @@ const PropertyForm: React.FC<PropertyFormProps> = ({ onClose, editProperty }) =>
         usd: parseFloat(formData.price.usd.toString()),
         ngn: parseFloat(formData.price.ngn.toString()) || parseFloat(formData.price.usd.toString()) * 1600
       },
+      paymentAmountNgn: formData.paymentAmountNgn ? Number(formData.paymentAmountNgn) : undefined,
       features: {
         ...formData.features,
         bedrooms: formData.features.bedrooms ? parseInt(formData.features.bedrooms.toString()) : undefined,
@@ -423,6 +442,25 @@ const PropertyForm: React.FC<PropertyFormProps> = ({ onClose, editProperty }) =>
                 className="w-full px-3 py-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-gold focus:border-transparent"
                 placeholder="Auto-calculated if empty"
               />
+            </div>
+
+            <div className="md:col-span-2">
+              <label className="block text-sm font-medium text-gray-700 mb-1">
+                Booking / Deposit Amount (NGN)
+              </label>
+              <input
+                type="number"
+                name="paymentAmountNgn"
+                value={formData.paymentAmountNgn}
+                onChange={handleInputChange}
+                min="1"
+                step="1"
+                className="w-full px-3 py-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-gold focus:border-transparent"
+                placeholder="Leave blank to disable online payment"
+              />
+              <p className="mt-1 text-sm text-gray-500">
+                This is the exact amount charged through Paystack. It is not inferred from the listed price.
+              </p>
             </div>
 
             <div className="md:col-span-2">
@@ -804,8 +842,7 @@ const PropertyForm: React.FC<PropertyFormProps> = ({ onClose, editProperty }) =>
                 onChange={(e) => setImageUrls(e.target.value)}
                 rows={4}
                 className="w-full px-3 py-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-gold focus:border-transparent"
-                placeholder="https://images.pexels.com/photos/1643383/pexels-photo-1643383.jpeg
-https://images.pexels.com/photos/2121121/pexels-photo-2121121.jpeg"
+                placeholder="Paste one image URL per line"
               />
               <button
                 type="button"

@@ -47,6 +47,7 @@ const MapView: React.FC<MapViewProps> = ({
   const [userLocation, setUserLocation] = useState<{ lat: number; lng: number } | null>(null);
   const mapRef = useRef<HTMLDivElement>(null);
   const mapInstance = useRef<L.Map | null>(null);
+  const initialMapView = useRef({ lat: center.lat, lng: center.lng, zoom });
   const markersRef = useRef<L.Marker[]>([]);
   const userMarkerRef = useRef<L.CircleMarker | null>(null);
   const geoWatchIdRef = useRef<number | null>(null);
@@ -58,7 +59,10 @@ const MapView: React.FC<MapViewProps> = ({
     // Create map instance
     mapInstance.current = L.map(mapRef.current, {
       zoomControl: false
-    }).setView([center.lat, center.lng], zoom);
+    }).setView(
+      [initialMapView.current.lat, initialMapView.current.lng],
+      initialMapView.current.zoom,
+    );
 
     // Add tile layer
     L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
@@ -103,6 +107,11 @@ const MapView: React.FC<MapViewProps> = ({
     };
   }, []);
 
+  useEffect(() => {
+    if (!mapInstance.current || selectedProperty) return;
+    mapInstance.current.setView([center.lat, center.lng], zoom);
+  }, [center.lat, center.lng, selectedProperty, zoom]);
+
   // Follow user location if requested (without overriding a selected property)
   useEffect(() => {
     if (!mapInstance.current) return;
@@ -142,50 +151,73 @@ const MapView: React.FC<MapViewProps> = ({
         });
       }
 
-      const popupContent = `
-        <div style="width: 250px;">
-          <div style="display: flex; gap: 12px; margin-bottom: 8px;">
-            <img src="${property.images[0] || 'https://via.placeholder.com/64'}" 
-                 alt="${property.title}" 
-                 style="width: 64px; height: 64px; object-fit: cover; border-radius: 8px;" />
-            <div style="flex: 1; min-width: 0;">
-              <h4 style="margin: 0; font-size: 14px; font-weight: 600; color: #302923; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">
-                ${property.title}
-              </h4>
-              <p style="margin: 4px 0; font-size: 12px; color: #81756D;">${property.location.city}</p>
-              <p style="margin: 4px 0; font-size: 11px; font-weight: 600; color: ${
-                property.availabilityStatus === 'available'
-                  ? '#23865B'
-                  : property.availabilityStatus === 'sold'
-                  ? '#C74747'
-                  : '#A87955'
-              };">
-                ${property.availabilityStatus === 'available'
-                  ? 'Available'
-                  : property.availabilityStatus === 'sold'
-                  ? 'Sold'
-                  : 'Taken'}
-              </p>
-              <p style="margin: 4px 0; font-size: 14px; font-weight: 700; color: #2B1A14;">
-                $${property.price.usd.toLocaleString()}
-              </p>
-              ${userLocation ? `
-              <p style="margin: 4px 0; font-size: 12px; color: #81756D;">
-                ${calculateDistance(
-                  userLocation.lat,
-                  userLocation.lng,
-                  property.location.coordinates.lat,
-                  property.location.coordinates.lng
-                ).toFixed(1)} km away
-              </p>` : ''}
-            </div>
-          </div>
-          <button class="map-popup-action" onclick="window.dispatchEvent(new CustomEvent('getDirections', { detail: '${property.id}' }))" 
-                  style="width: 100%; padding: 8px 16px; border: none; border-radius: 6px; font-size: 12px; cursor: pointer;">
-            🧭 Get Directions
-          </button>
-        </div>
-      `;
+      const popupContent = document.createElement('div');
+      popupContent.className = 'map-property-popup';
+
+      const details = document.createElement('div');
+      details.className = 'map-property-popup-details';
+
+      if (property.images[0]) {
+        const image = document.createElement('img');
+        image.src = property.images[0];
+        image.alt = property.title;
+        image.className = 'map-property-popup-image';
+        details.append(image);
+      } else {
+        const noImage = document.createElement('div');
+        noImage.className = 'map-property-popup-no-image';
+        noImage.textContent = 'No image';
+        details.append(noImage);
+      }
+
+      const text = document.createElement('div');
+      text.className = 'map-property-popup-text';
+
+      const title = document.createElement('h4');
+      title.textContent = property.title;
+      text.append(title);
+
+      const city = document.createElement('p');
+      city.textContent = property.location.city;
+      text.append(city);
+
+      const availability = document.createElement('p');
+      availability.className = `map-property-popup-availability is-${property.availabilityStatus}`;
+      availability.textContent = property.availabilityStatus === 'available'
+        ? 'Available'
+        : property.availabilityStatus === 'sold'
+        ? 'Sold'
+        : 'Taken';
+      text.append(availability);
+
+      const price = document.createElement('p');
+      price.className = 'map-property-popup-price';
+      price.textContent = `$${property.price.usd.toLocaleString()}`;
+      text.append(price);
+
+      if (userLocation) {
+        const distance = document.createElement('p');
+        distance.className = 'map-property-popup-distance';
+        distance.textContent = `${calculateDistance(
+          userLocation.lat,
+          userLocation.lng,
+          property.location.coordinates.lat,
+          property.location.coordinates.lng
+        ).toFixed(1)} km away`;
+        text.append(distance);
+      }
+
+      details.append(text);
+      popupContent.append(details);
+
+      const directionsButton = document.createElement('button');
+      directionsButton.type = 'button';
+      directionsButton.className = 'map-popup-action';
+      directionsButton.textContent = 'Get Directions';
+      directionsButton.addEventListener('click', () => {
+        window.dispatchEvent(new CustomEvent('getDirections', { detail: property.id }));
+      });
+      popupContent.append(directionsButton);
 
       marker.bindPopup(popupContent);
       marker.on('click', () => {
@@ -305,7 +337,76 @@ const MapView: React.FC<MapViewProps> = ({
         .leaflet-tooltip.property-label-tooltip:before {
           border-top-color: rgba(255, 255, 255, 0.98);
         }
+        .map-property-popup {
+          width: 250px;
+        }
+        .map-property-popup-details {
+          display: flex;
+          gap: 12px;
+          margin-bottom: 8px;
+        }
+        .map-property-popup-image,
+        .map-property-popup-no-image {
+          width: 64px;
+          height: 64px;
+          flex: 0 0 64px;
+          border-radius: 8px;
+          object-fit: cover;
+        }
+        .map-property-popup-no-image {
+          display: grid;
+          place-items: center;
+          background: #E9E1D9;
+          color: #81756D;
+          font-size: 10px;
+        }
+        .map-property-popup-text {
+          flex: 1;
+          min-width: 0;
+        }
+        .map-property-popup-text h4 {
+          margin: 0;
+          overflow: hidden;
+          color: #302923;
+          font-size: 14px;
+          font-weight: 600;
+          text-overflow: ellipsis;
+          white-space: nowrap;
+        }
+        .map-property-popup-text p {
+          margin: 4px 0;
+          color: #81756D;
+          font-size: 12px;
+        }
+        .map-property-popup-text .map-property-popup-availability {
+          font-size: 11px;
+          font-weight: 600;
+        }
+        .map-property-popup-availability.is-available {
+          color: #23865B;
+        }
+        .map-property-popup-availability.is-sold {
+          color: #C74747;
+        }
+        .map-property-popup-availability.is-taken {
+          color: #A87955;
+        }
+        .map-property-popup-text .map-property-popup-price {
+          color: #2B1A14;
+          font-size: 14px;
+          font-weight: 700;
+        }
+        .map-property-popup-text .map-property-popup-distance {
+          color: #81756D;
+          font-size: 12px;
+        }
         .leaflet-popup-content button.map-popup-action {
+          width: 100%;
+          padding: 8px 16px;
+          border: none;
+          border-radius: 6px;
+          font-size: 12px;
+          cursor: pointer;
           background: rgb(var(--hp-dark-coffee));
           color: rgb(var(--hp-pure-white));
           transition: background-color 220ms ease, box-shadow 220ms ease, transform 220ms ease;

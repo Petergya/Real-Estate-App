@@ -8,8 +8,8 @@ const AdminLogin: React.FC = () => {
   const { loginAsAdmin, isLoading } = useAuth();
   const navigate = useNavigate();
   const [formData, setFormData] = useState({
-    email: 'admin@habixaproperties.com',
-    password: 'admin',
+    email: '',
+    password: '',
   });
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState('');
@@ -61,7 +61,7 @@ const AdminLogin: React.FC = () => {
                   value={formData.email}
                   onChange={(e) => setFormData(prev => ({ ...prev, email: e.target.value }))}
                   className="block w-full pl-10 pr-3 py-2 bg-white border border-light-border rounded-lg text-charcoal placeholder-muted-grey focus:outline-none focus:ring-2 focus:ring-fresh-emerald focus:border-transparent"
-                  placeholder="admin@habixaproperties.com"
+                  placeholder="Enter administrator email"
                 />
               </div>
             </div>
@@ -100,10 +100,7 @@ const AdminLogin: React.FC = () => {
           </form>
 
           <p className="mt-6 text-center text-sm text-muted-grey">
-            Local demo only: <span className="text-charcoal">admin@habixaproperties.com</span> / <span className="text-charcoal">admin</span>
-          </p>
-          <p className="mt-2 text-center text-xs text-deep-emerald">
-            Demo data is stored in this browser and is not secure for production.
+            Sign in with an administrator account approved by Habixa Properties.
           </p>
         </div>
       </div>

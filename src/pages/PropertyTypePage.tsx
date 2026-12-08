@@ -1,7 +1,8 @@
 import React, { useMemo } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { useProperty } from '../contexts/PropertyContext';
-import { MapPin, DollarSign, Bed, Bath, Square, Home } from 'lucide-react';
+import { Home } from 'lucide-react';
+import PropertyCard from '../components/PropertyCard';
 
 const TYPE_LABELS: Record<string, string> = {
   house: 'Houses',
@@ -45,134 +46,44 @@ const PropertyTypePage: React.FC = () => {
   return (
     <div className="min-h-screen bg-light py-8">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        {/* Header */}
-        <div className="mb-8">
-          <div className="flex items-center justify-between">
-            <div>
-              <h1 className="text-3xl font-bold text-ink mb-2">{heading}</h1>
-              <p className="text-lg text-gray-600">
-                Showing {filteredProperties.length} {filteredProperties.length === 1 ? 'property' : 'properties'}
-              </p>
-            </div>
-            <Link
-              to="/properties"
-              className="text-gold hover:text-secondary text-sm font-medium"
-            >
-              View all properties
-            </Link>
+        <section className="mb-10 flex flex-col justify-between gap-5 rounded-3xl bg-gradient-to-br from-dark-coffee to-light-coffee p-7 text-white shadow-lg sm:flex-row sm:items-end md:p-9">
+          <div>
+            <p className="mb-3 text-sm font-semibold uppercase tracking-[0.18em] text-white/75">Browse by category</p>
+            <h1 className="text-3xl font-bold tracking-tight sm:text-4xl">{heading}</h1>
+            <p className="mt-3 text-white/85">
+              {filteredProperties.length} {filteredProperties.length === 1 ? 'property' : 'properties'} to explore
+            </p>
           </div>
-        </div>
+          <Link
+            to="/properties"
+            className="inline-flex items-center gap-2 self-start rounded-xl bg-white px-5 py-3 font-semibold text-dark-coffee transition-colors hover:bg-warm-cream sm:self-auto"
+          >
+            <Home className="h-4 w-4" />
+            View all properties
+          </Link>
+        </section>
 
         {/* Properties Grid */}
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
-          {filteredProperties.map((property) => (
-            <div
-              key={property.id}
-              className="bg-white rounded-lg shadow-md overflow-hidden hover:shadow-lg transition-shadow"
-            >
-              <div className="relative">
-                <img
-                  src={property.images[0]}
-                  alt={property.title}
-                  className="w-full h-48 object-cover"
-                />
-                <div className="absolute top-4 left-4 space-y-1">
-                  <span
-                    className={`px-3 py-1 rounded-full text-xs font-medium ${
-                      property.status === 'for-sale'
-                        ? 'bg-gold/15 text-navy'
-                        : 'bg-light/70 text-accent'
-                    }`}
-                  >
-                    {property.status === 'for-sale' ? 'For Sale' : 'For Rent'}
-                  </span>
-                  <span
-                    className={`inline-block px-3 py-1 rounded-full text-xs font-medium ${
-                      property.availabilityStatus === 'available'
-                        ? 'bg-emerald-100 text-emerald-800'
-                        : property.availabilityStatus === 'sold'
-                        ? 'bg-red-100 text-red-800'
-                        : 'bg-yellow-100 text-yellow-800'
-                    }`}
-                  >
-                    {property.availabilityStatus === 'available'
-                      ? 'Available'
-                      : property.availabilityStatus === 'sold'
-                      ? 'Sold'
-                      : 'Taken'}
-                  </span>
-                </div>
-                <div className="absolute top-4 right-4">
-                  <span className="bg-black bg-opacity-70 text-white px-2 py-1 rounded text-xs">
-                    {property.type.charAt(0).toUpperCase() + property.type.slice(1)}
-                  </span>
-                </div>
-              </div>
-
-              <div className="p-6">
-                <h3 className="text-lg font-semibold text-ink mb-2 line-clamp-2">
-                  {property.title}
-                </h3>
-                <div className="flex items-center text-gray-600 mb-3">
-                  <MapPin className="h-4 w-4 mr-1" />
-                  <span className="text-sm">
-                    {property.location.address.split(',').pop()?.trim() || property.location.city}, {property.location.city}
-                  </span>
-                </div>
-
-                <div className="flex items-center justify-between mb-4">
-                  <div className="flex items-center">
-                    <DollarSign className="h-5 w-5 text-gold mr-1" />
-                    <span className="text-xl font-bold text-gold">
-                      ${property.price.usd.toLocaleString()}
-                    </span>
-                  </div>
-                  <span className="text-sm text-gray-500">
-                    ₦{property.price.ngn.toLocaleString()}
-                  </span>
-                </div>
-
-                {property.features.bedrooms && (
-                  <div className="flex items-center text-sm text-gray-600 mb-4 space-x-4">
-                    <div className="flex items-center">
-                      <Bed className="h-4 w-4 mr-1" />
-                      <span>{property.features.bedrooms}</span>
-                    </div>
-                    <div className="flex items-center">
-                      <Bath className="h-4 w-4 mr-1" />
-                      <span>{property.features.bathrooms}</span>
-                    </div>
-                    <div className="flex items-center">
-                      <Square className="h-4 w-4 mr-1" />
-                      <span>{property.features.area} sqm</span>
-                    </div>
-                  </div>
-                )}
-
-                <Link
-                  to={`/property/${property.id}`}
-                  className="w-full bg-navy text-white hover:text-white py-2 px-4 rounded-md hover:bg-secondary focus-visible:bg-secondary transition-colors text-center block"
-                >
-                  View Details
-                </Link>
-              </div>
-            </div>
-          ))}
-        </div>
-
-        {filteredProperties.length === 0 && (
-          <div className="text-center py-12">
-            <div className="text-gray-500 text-lg mb-4">
-              No {heading.toLowerCase()} found at the moment.
-            </div>
+        {filteredProperties.length > 0 ? (
+          <div className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
+            {filteredProperties.map((property, index) => (
+              <PropertyCard key={property.id} property={property} animationIndex={index} />
+            ))}
+          </div>
+        ) : (
+          <div className="rounded-2xl border border-light-border bg-white px-6 py-14 text-center shadow-sm">
+            <h2 className="text-xl font-semibold text-espresso">No {heading.toLowerCase()} available yet</h2>
+            <p className="mx-auto mt-2 max-w-lg text-secondary-text">
+              Browse all listings to see more homes, land, and commercial spaces.
+            </p>
             <Link
               to="/properties"
-              className="text-gold hover:text-secondary font-medium"
+              className="mt-6 inline-flex items-center rounded-xl bg-primary px-5 py-3 font-semibold text-white transition-colors hover:bg-dark-green"
             >
-              Back to all properties
+              Browse all properties
             </Link>
           </div>
-        )}
+          )}
       </div>
     </div>
   );

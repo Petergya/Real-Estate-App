@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { Bell, X, Check, AlertCircle, DollarSign, Home, Users } from 'lucide-react';
 import { useNotification } from '../contexts/NotificationContext';
 import { formatDistanceToNow } from 'date-fns';
+import toast from 'react-hot-toast';
 
 const NotificationCenter: React.FC = () => {
   const { 
@@ -14,6 +15,9 @@ const NotificationCenter: React.FC = () => {
 
   const [isOpen, setIsOpen] = useState(false);
   const [expandedId, setExpandedId] = useState<string | null>(null);
+  const handleNotificationError = (error: unknown) => {
+    toast.error(error instanceof Error ? error.message : 'Could not update the notification.');
+  };
 
   const getNotificationIcon = (type: string) => {
     switch (type) {
@@ -63,7 +67,7 @@ const NotificationCenter: React.FC = () => {
               <div className="flex items-center space-x-2">
                 {unreadCount > 0 && (
                   <button
-                    onClick={markAllAsRead}
+                    onClick={() => { void markAllAsRead().catch(handleNotificationError); }}
                     className="text-sm text-gold hover:text-secondary"
                   >
                     Mark all read
@@ -133,7 +137,7 @@ const NotificationCenter: React.FC = () => {
                             <div className="flex items-center space-x-1 ml-2">
                               {!notification.read && (
                                 <button
-                                  onClick={() => markAsRead(notification.id)}
+                                  onClick={() => { void markAsRead(notification.id).catch(handleNotificationError); }}
                                   className="text-gold hover:text-secondary p-1"
                                   title="Mark as read"
                                 >
@@ -141,7 +145,7 @@ const NotificationCenter: React.FC = () => {
                                 </button>
                               )}
                               <button
-                                onClick={() => deleteNotification(notification.id)}
+                                onClick={() => { void deleteNotification(notification.id).catch(handleNotificationError); }}
                                 className="text-gray-400 hover:text-red-600 p-1"
                                 title="Delete notification"
                               >

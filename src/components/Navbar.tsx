@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import { useAuth } from '../contexts/AuthContext';
-import { Home, Search, User, Menu, X, Building2, LogOut, Settings, Map, Camera, Info, Mail, MessageSquare } from 'lucide-react';
+import { Home, Search, User, Menu, X, Building2, LogOut, Settings, Map, Info, Mail, MessageSquare, Image } from 'lucide-react';
 import NotificationCenter from './NotificationCenter';
 
 const Navbar: React.FC = () => {
@@ -11,13 +11,13 @@ const Navbar: React.FC = () => {
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const [isProfileMenuOpen, setIsProfileMenuOpen] = useState(false);
 
-  const handleLogout = () => {
+  const handleLogout = async () => {
     try {
-      logout();
-      toast.success('Demo account logged out.');
+      await logout();
+      toast.success('Signed out successfully.');
       navigate('/login');
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : 'Unable to log out of this demo account.');
+      toast.error(error instanceof Error ? error.message : 'Unable to sign out.');
     } finally {
       setIsProfileMenuOpen(false);
     }
@@ -50,9 +50,9 @@ const Navbar: React.FC = () => {
             <Link to="/contact" className="px-4 py-2 rounded-lg text-deep-emerald/80 hover:text-deep-emerald hover:bg-pale-emerald transition-colors font-medium">
               Contact
             </Link>
-            {user && user.role !== 'admin' && (
-              <Link to="/dashboard" className="px-4 py-2 rounded-lg text-deep-emerald/80 hover:text-deep-emerald hover:bg-pale-emerald transition-colors font-medium">
-                Dashboard
+            {user && (
+              <Link to={user.role === 'admin' ? '/admin/dashboard' : '/dashboard'} className="px-4 py-2 rounded-lg text-deep-emerald/80 hover:text-deep-emerald hover:bg-pale-emerald transition-colors font-medium">
+                {user.role === 'admin' ? 'Admin' : 'Dashboard'}
               </Link>
             )}
             {user && (
@@ -60,25 +60,25 @@ const Navbar: React.FC = () => {
                 Messages
               </Link>
             )}
-            <Link to="/media-demo" className="px-4 py-2 rounded-lg text-deep-emerald/80 hover:text-deep-emerald hover:bg-pale-emerald transition-colors font-medium flex items-center gap-1.5">
-              <Camera className="h-4 w-4 text-deep-emerald" />
-              Media
-            </Link>
+            {user && (
+              <Link to="/media" className="px-4 py-2 rounded-lg text-deep-emerald/80 hover:text-deep-emerald hover:bg-pale-emerald transition-colors font-medium">
+                Media
+              </Link>
+            )}
           </div>
 
-          {/* Demo accounts are local to this browser session. */}
           <div className="hidden md:flex items-center gap-3">
             <NotificationCenter />
-            {user && user.role !== 'admin' ? (
+            {user ? (
               <div className="flex items-center gap-3">
                 <div className="relative">
                   <button
                     onClick={() => setIsProfileMenuOpen(!isProfileMenuOpen)}
                     className="flex items-center gap-2 px-3 py-2 rounded-lg text-deep-emerald hover:bg-pale-emerald transition-colors"
                   >
-                    <div className="w-8 h-8 rounded-full bg-gold/20 flex items-center justify-center">
-                      <User className="h-4 w-4 text-gold" />
-                    </div>
+                    {user.avatar
+                      ? <img src={user.avatar} alt="" className="h-8 w-8 rounded-full object-cover" />
+                      : <div className="w-8 h-8 rounded-full bg-gold/20 flex items-center justify-center"><User className="h-4 w-4 text-gold" /></div>}
                     <span className="font-medium max-w-[120px] truncate">{user.name}</span>
                   </button>
                   {isProfileMenuOpen && (
@@ -104,7 +104,6 @@ const Navbar: React.FC = () => {
               </div>
             ) : (
               <div className="flex items-center gap-2">
-                <span className="rounded-full bg-pale-emerald px-3 py-2 text-sm font-medium text-deep-emerald">Demo</span>
                 <Link
                   to="/login"
                   className="px-3 py-2 font-medium text-deep-emerald/80 hover:bg-pale-emerald"
@@ -157,10 +156,10 @@ const Navbar: React.FC = () => {
                 <Mail className="h-4 w-4" />
                 <span>Contact</span>
               </Link>
-              {user && user.role !== 'admin' && (
-                <Link to="/dashboard" className="flex items-center gap-2 px-4 py-3 rounded-lg text-deep-emerald hover:bg-pale-emerald" onClick={() => setIsMenuOpen(false)}>
+              {user && (
+                <Link to={user.role === 'admin' ? '/admin/dashboard' : '/dashboard'} className="flex items-center gap-2 px-4 py-3 rounded-lg text-deep-emerald hover:bg-pale-emerald" onClick={() => setIsMenuOpen(false)}>
                   <User className="h-4 w-4" />
-                  <span>Dashboard</span>
+                  <span>{user.role === 'admin' ? 'Admin Dashboard' : 'Dashboard'}</span>
                 </Link>
               )}
               {user && (
@@ -169,12 +168,20 @@ const Navbar: React.FC = () => {
                   <span>Messages</span>
                 </Link>
               )}
-              <Link to="/media-demo" className="flex items-center gap-2 px-4 py-3 rounded-lg text-deep-emerald hover:bg-pale-emerald" onClick={() => setIsMenuOpen(false)}>
-                <Camera className="h-4 w-4" />
-                <span>Media</span>
-              </Link>
-              {user && user.role !== 'admin' ? (
+              {user && (
+                <Link to="/media" className="flex items-center gap-2 px-4 py-3 rounded-lg text-deep-emerald hover:bg-pale-emerald" onClick={() => setIsMenuOpen(false)}>
+                  <Image className="h-4 w-4" />
+                  <span>Media</span>
+                </Link>
+              )}
+              {user ? (
                 <>
+                  <div className="flex items-center gap-3 px-4 py-3 border-t border-light-border">
+                    {user.avatar
+                      ? <img src={user.avatar} alt="" className="h-9 w-9 rounded-full object-cover" />
+                      : <div className="flex h-9 w-9 items-center justify-center rounded-full bg-gold/20"><User className="h-4 w-4 text-gold" /></div>}
+                    <span className="font-medium text-deep-emerald">{user.name}</span>
+                  </div>
                   <Link to="/profile" className="flex items-center gap-2 px-4 py-3 rounded-lg text-deep-emerald hover:bg-pale-emerald" onClick={() => setIsMenuOpen(false)}>
                     <Settings className="h-4 w-4" />
                     <span>Profile</span>
@@ -186,7 +193,6 @@ const Navbar: React.FC = () => {
                 </>
               ) : (
                 <>
-                  <p className="px-4 py-3 text-sm text-gray-500">Demo accounts are stored only in this browser session.</p>
                   <Link to="/login" className="flex items-center gap-2 px-4 py-3 rounded-lg text-deep-emerald hover:bg-pale-emerald" onClick={() => setIsMenuOpen(false)}>
                     Login
                   </Link>

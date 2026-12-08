@@ -380,6 +380,13 @@ const PropertyDetails: React.FC = () => {
                 {property.status === 'for-rent' && (
                   <div className="text-sm text-gray-500">per month</div>
                 )}
+                {property.paymentAmountNgn ? (
+                  <div className="mt-3 rounded-lg bg-light p-3 text-sm text-gray-700">
+                    Booking / deposit: <span className="font-semibold text-ink">₦{property.paymentAmountNgn.toLocaleString()}</span>
+                  </div>
+                ) : (
+                  <div className="mt-3 text-sm text-gray-500">Online payment is not configured for this listing.</div>
+                )}
                 <div className="mt-2 text-sm">
                   <span
                     className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold ${
@@ -410,9 +417,9 @@ const PropertyDetails: React.FC = () => {
                       navigate(`/payment/${property.id}`);
                     }
                   }}
-                  disabled={property.availabilityStatus !== 'available'}
+                  disabled={property.availabilityStatus !== 'available' || !property.paymentAmountNgn}
                   className={`w-full py-3 px-4 rounded-md text-center block font-medium transition-colors ${
-                    property.availabilityStatus === 'available'
+                    property.availabilityStatus === 'available' && property.paymentAmountNgn
                       ? 'bg-navy text-white hover:bg-secondary'
                       : 'bg-gray-200 text-gray-500 cursor-not-allowed'
                   }`}
@@ -421,9 +428,9 @@ const PropertyDetails: React.FC = () => {
                     ? 'Sold'
                     : property.availabilityStatus === 'taken'
                     ? 'Taken'
-                    : property.status === 'for-sale'
-                    ? 'Buy Now'
-                    : 'Rent Now'}
+                    : property.paymentAmountNgn
+                    ? 'Pay Booking / Deposit'
+                    : 'Payment Not Configured'}
                 </button>
                 <button
                   onClick={() => {

@@ -286,7 +286,7 @@ import { List, Map, Filter } from 'lucide-react';
 import { Link } from 'react-router-dom';
 
 const PropertiesMap: React.FC = () => {
-  const { properties } = useProperty();
+  const { properties, isLoading, loadError } = useProperty();
   const [selectedProperty, setSelectedProperty] = useState<Property | null>(null);
   const [viewMode, setViewMode] = useState<'map' | 'list'>('map');
   const [showFilters, setShowFilters] = useState(false);
@@ -390,12 +390,24 @@ const PropertiesMap: React.FC = () => {
           </div>
         </div>
 
-        {/* Search Filters */}
-        {showFilters && (
-          <div className="mb-6">
-            <SearchFilters onSearch={handleSearch} initialFilters={filters} />
+        {loadError && (
+          <div role="alert" className="mb-6 rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700">
+            {loadError}
           </div>
         )}
+
+        {isLoading ? (
+          <div className="rounded-xl bg-white py-16 text-center text-gray-600" role="status">
+            Loading properties...
+          </div>
+        ) : (
+          <>
+            {/* Search Filters */}
+          {showFilters && (
+            <div className="mb-6">
+              <SearchFilters onSearch={handleSearch} initialFilters={filters} />
+            </div>
+          )}
 
         {/* Content */}
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
@@ -571,6 +583,8 @@ const PropertiesMap: React.FC = () => {
             </div>
           )}
         </div>
+        </>
+        )}
       </div>
     </div>
   );

@@ -1,12 +1,38 @@
 import React, { useState } from 'react';
 import { Mail, Phone, MapPin, Send } from 'lucide-react';
 import toast from 'react-hot-toast';
+import { useAuth } from '../contexts/AuthContext';
+import { requireSupabase } from '../lib/supabase';
 
 const Contact: React.FC = () => {
+  const { user } = useAuth();
   const [formData, setFormData] = useState({ name: '', email: '', subject: '', message: '' });
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (user) {
+      setIsSubmitting(true);
+      try {
+        const { error } = await requireSupabase().from('support_tickets').insert({
+          user_id: user.id,
+          subject: formData.subject.trim(),
+          message: formData.message.trim(),
+        });
+        if (error) {
+          toast.error(`Could not submit your support request: ${error.message}`);
+          return;
+        }
+        toast.success('Your support request has been sent.');
+        setFormData({ name: user.name, email: user.email, subject: '', message: '' });
+      } catch (error) {
+        toast.error(error instanceof Error ? error.message : 'Could not submit your support request.');
+      } finally {
+        setIsSubmitting(false);
+      }
+      return;
+    }
+
     const body = [
       `Name: ${formData.name}`,
       `Email: ${formData.email}`,
@@ -106,8 +132,13 @@ const Contact: React.FC = () => {
                   className="w-full px-3 py-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-gold focus:border-transparent"
                 />
               </div>
-              <button type="submit" className="flex items-center bg-navy text-white px-6 py-3 rounded-md hover:bg-secondary transition-colors">
-                <Send className="h-4 w-4 mr-2" /> Open Email App
+              <button
+                type="submit"
+                disabled={isSubmitting}
+                className="flex items-center bg-navy text-white px-6 py-3 rounded-md hover:bg-secondary transition-colors disabled:cursor-not-allowed disabled:opacity-50"
+              >
+                <Send className="h-4 w-4 mr-2" />
+                {isSubmitting ? 'Submitting...' : user ? 'Submit Support Request' : 'Open Email App'}
               </button>
             </form>
           </div>
