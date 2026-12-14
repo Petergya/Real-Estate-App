@@ -120,6 +120,20 @@ a[class*="border-"]:active {
   box-shadow: 0 2px 6px rgb(var(--hp-dark-coffee) / 0.2);
 }
 
+a[class*="border-"].dashboard-quick-action:not([class*="bg-white"]):hover,
+a[class*="border-"].dashboard-quick-action:not([class*="bg-white"]):focus-visible {
+  background-color: rgb(var(--hp-light-coffee));
+  border-color: rgb(var(--hp-light-coffee));
+  color: rgb(var(--hp-pure-white));
+}
+
+a.dashboard-quick-action:hover svg,
+a.dashboard-quick-action:hover span,
+a.dashboard-quick-action:focus-visible svg,
+a.dashboard-quick-action:focus-visible span {
+  color: rgb(var(--hp-pure-white));
+}
+
 /* Keep role-specific button colors consistent without removing action/status variants. */
 :is(button:not(:disabled), a)[class~="bg-primary"],
 :is(button:not(:disabled), a)[class~="bg-navy"],
@@ -389,6 +403,126 @@ button[class*="bg-white"] svg.lucide {
   animation-play-state: paused;
 }
 
+.home-ticker {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  width: 100%;
+  max-width: 80rem;
+  min-width: 0;
+  margin: 0 auto;
+  padding: 0.35rem 0.55rem;
+  border: 1px solid rgb(var(--hp-light-border));
+  border-radius: 9999px;
+  background: rgb(var(--hp-pure-white));
+  box-shadow: 0 2px 8px rgb(var(--hp-dark-coffee) / 0.06);
+  color: rgb(var(--hp-espresso));
+}
+
+.home-ticker-label {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.45rem 0.7rem;
+  border-radius: 9999px;
+  background: rgb(var(--hp-warm-cream));
+  color: rgb(var(--hp-dark-coffee));
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+}
+
+.home-ticker-viewport {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  container-type: inline-size;
+}
+
+.home-ticker-track {
+  display: flex;
+  width: max-content;
+  will-change: transform;
+  animation: home-news-ticker-scroll 68s linear infinite;
+}
+
+.home-ticker-track.is-static {
+  width: 100%;
+  animation: none;
+}
+
+.home-ticker-track.is-paused {
+  animation-play-state: paused;
+}
+
+.home-ticker-copy {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: space-around;
+  gap: 1rem;
+  min-width: 100cqw;
+  box-sizing: border-box;
+  padding: 0 1rem;
+  white-space: nowrap;
+}
+
+.home-ticker-link {
+  flex: 0 0 auto;
+  color: rgb(var(--hp-espresso));
+  font-size: 0.82rem;
+  font-weight: 500;
+  text-decoration: none;
+}
+
+.home-ticker-link:hover,
+.home-ticker-link:focus-visible {
+  color: rgb(var(--hp-dark-coffee));
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.home-ticker-separator {
+  flex: 0 0 auto;
+  color: rgb(var(--hp-light-coffee));
+  font-size: 1rem;
+  font-weight: 700;
+}
+
+.home-ticker-placeholder {
+  display: block;
+  overflow: hidden;
+  color: rgb(var(--hp-secondary-text));
+  font-size: 0.82rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.home-ticker-toggle {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  width: 2rem;
+  height: 2rem;
+  padding: 0;
+  border: 0;
+  border-radius: 9999px;
+  background: transparent;
+  color: rgb(var(--hp-dark-coffee));
+}
+
+.home-ticker:hover .home-ticker-track,
+.home-ticker-viewport:focus-within .home-ticker-track {
+  animation-play-state: paused;
+}
+
+@keyframes home-news-ticker-scroll {
+  from { transform: translateX(0); }
+  to { transform: translateX(-50%); }
+}
+
 @keyframes app-route-enter {
   from { opacity: 0; }
   to { opacity: 1; }
@@ -422,7 +556,54 @@ button[class*="bg-white"] svg.lucide {
   animation: property-card-enter 520ms cubic-bezier(0.2, 0.75, 0.3, 1) both;
 }
 
+@media (max-width: 640px) {
+  .home-ticker {
+    gap: 0.35rem;
+    padding: 0.25rem 0.35rem;
+  }
+
+  .home-ticker-label {
+    gap: 0.25rem;
+    padding: 0.38rem 0.45rem;
+    font-size: 0.58rem;
+  }
+
+  .home-ticker-label svg {
+    width: 0.8rem;
+    height: 0.8rem;
+  }
+
+  .home-ticker-link,
+  .home-ticker-placeholder {
+    font-size: 0.72rem;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
+  .home-ticker-viewport {
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scrollbar-width: thin;
+  }
+
+  .home-ticker-track {
+    width: max-content;
+    animation: none !important;
+    transform: none !important;
+    will-change: auto;
+  }
+
+  .home-ticker-copy {
+    justify-content: flex-start;
+    min-width: 0;
+    padding-right: 1.5rem;
+  }
+
+  .home-ticker-copy[aria-hidden="true"],
+  .home-ticker-toggle {
+    display: none;
+  }
+
   .app-route-enter,
   .property-card-enter {
     animation: none;

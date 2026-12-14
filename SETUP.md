@@ -17,8 +17,11 @@ The code reads these exact names:
 | `SUPABASE_SERVICE_ROLE_KEY` | Supabase Edge Functions | Supabase provides this in the Edge Function runtime; never expose it to the frontend |
 | `PAYSTACK_SECRET_KEY` | Payment verification and webhook Edge Functions | Set as a Supabase Edge Function secret |
 | `FRONTEND_URL` | Edge Function CORS and admin invitations | Set to the exact frontend origin; admin invitations require it |
+| `EXCHANGE_RATE_API_KEY` | `update-exchange-rate` Edge Function | Set as an Edge Function secret; never add it to frontend code or `.env` files |
+| `CRON_SECRET` | `update-exchange-rate` Edge Function | Set as an Edge Function secret and store the same value in Supabase Vault for Cron |
+| `SITE_URL` | `rss-feed` Edge Function | Set as an Edge Function secret to the site's public base URL |
 
-`.env.example` lists all seven names with blank values. Copy it to `.env.local` and fill only the three `VITE_` entries there. Set `PAYSTACK_SECRET_KEY` and `FRONTEND_URL` as Edge Function secrets; do not put server secrets in `.env.local`.
+`.env.example` lists only frontend values and runtime names. Copy it to `.env.local` and fill only the three `VITE_` entries there. Set server secrets as Supabase Edge Function secrets; do not put them in `.env.local`.
 
 ## Configure Supabase authentication and the app
 
@@ -42,7 +45,7 @@ From the `project` directory:
    npx supabase db push
    ```
 
-   This pushes all three SQL files in `supabase/migrations/`: the initial schema, property media/storage policies, and payment schema/RLS. Then run `supabase/auth-setup.sql` separately in the Dashboard **SQL Editor**; it is not in the migrations directory. This script is safe to re-run and configures profile roles, the auth-user trigger, and profile RLS.
+   This pushes the SQL files in `supabase/migrations/`, including the initial schema, property media/storage policies, payments, private listing contacts, and exchange rates. Then run `supabase/auth-setup.sql` separately in the Dashboard **SQL Editor**; it is not in the migrations directory. This script is safe to re-run and configures profile roles, the auth-user trigger, and profile RLS.
 
    If applying SQL manually instead, run these in order in the SQL Editor: `supabase/migrations/20250915000100_initial_schema.sql`, `supabase/auth-setup.sql`, `supabase/migrations/20261208000100_property_media.sql`, and `supabase/migrations/20261208000200_payments.sql`.
 4. In **Authentication → Providers**, enable Email (and Google if you want Google login). For email confirmation, configure Supabase email delivery and leave confirmation enabled; alternatively, disable confirmation only for a controlled local test. In **Authentication → URL Configuration**, set the local Site URL (for example `http://localhost:5173`) and add the local and deployed app URLs to Redirect URLs. Include:
@@ -75,6 +78,70 @@ The exact profile table, Google/email auth trigger, role constraints, protected 
 Property listings and conversations are stored in `public.properties`, `public.conversations`, and `public.messages` by the initial schema migration. The follow-up [property media migration](./supabase/migrations/20261208000100_property_media.sql) creates `public.media`, backfills existing listing URLs, synchronizes media rows when listings are saved, and secures the public `property-media` Storage bucket. It allows public reads only for approved listing media and owner reads for their own listings; uploads, updates, and deletes are restricted to each authenticated user's Storage folder. Message reads are limited to active conversation participants.
 
 The [payments migration](./supabase/migrations/20261208000200_payments.sql) creates `public.payments`. Clients can read only their own payment history (admins can read all); only the server-side Edge Functions can create payment records or change their status.
+
+Approved public listings expose the owner's display name, but not owner or agent email addresses or phone numbers. Buyers should contact owners through the in-app messaging flow.
+
+### Exchange-rate updates
+
+The [exchange-rate migration](./supabase/migrations/20261210000200_exchange_rates.sql) creates a publicly readable, client-write-protected `public.exchange_rates` table and schedules `update-exchange-rate` every 15 minutes. Change the single `schedule_expression` value in that migration to adjust the cadence. The Edge Function compares each new USD/NGN rate to the last stored rate, rejects changes above 5%, retains older rows for up to 30 days, and logs failures. The provider URL, Bearer authentication header, and expected `rates.NGN` response field in the function are placeholders to adapt to the selected provider's API.
+
+From the `project` directory, set the Edge Function secrets (replace the values; do not commit them):
+
+```powershell
+npx supabase secrets set EXCHANGE_RATE_API_KEY="YOUR_PROVIDER_API_KEY" CRON_SECRET="YOUR_LONG_RANDOM_SECRET" --remote=rvhnwgtqgttnfnqtsici
+```
+
+Store the same cron secret in Vault using the Dashboard **SQL Editor** before the first scheduled run:
+
+```sql
+select vault.create_secret('YOUR_LONG_RANDOM_SECRET', 'exchange_rate_cron_secret');
+```
+
+From PowerShell in the `project` directory, apply and deploy:
+
+```powershell
+npx supabase functions deploy update-exchange-rate --remote=rvhnwgtqgttnfnqtsici
+npx supabase db push --remote=rvhnwgtqgttnfnqtsici
+```
+
+Deploy first, then apply the migration so the scheduled job does not run before its function is deployed.
+
+For a manual test, set `$cronSecret` to your `CRON_SECRET` in PowerShell, then run:
+
+```powershell
+Invoke-RestMethod -Method Post `
+  -Uri "https://rvhnwgtqgttnfnqtsici.supabase.co/functions/v1/update-exchange-rate" `
+  -Headers @{ "x-cron-secret" = $cronSecret } `
+  -ContentType "application/json" `
+  -Body "{}"
+```
+
+The frontend reads the newest table row and refreshes it every five minutes; without a row it uses the marked 1,600 NGN fallback and displays “rate unavailable.” This app polling reads Supabase only and does not call the provider.
+
+### Announcements and RSS feed
+
+The [announcements migration](./supabase/migrations/20261210000300_announcements.sql) creates the draft/published announcements table. Public visitors can read published announcements; only active administrators can manage them in the Admin Dashboard. The RSS function includes those announcements, approved listings, and the latest exchange rate. It reads `SITE_URL` only from Edge Function secrets; do not put it in frontend source.
+
+Set the public site URL, apply the migration, and deploy the public feed function:
+
+```powershell
+npx supabase secrets set SITE_URL="https://YOUR_PUBLIC_SITE" --remote=rvhnwgtqgttnfnqtsici
+npx supabase db push --remote=rvhnwgtqgttnfnqtsici
+npx supabase functions deploy rss-feed --remote=rvhnwgtqgttnfnqtsici
+```
+
+Test the feed in PowerShell:
+
+```powershell
+$feed = Invoke-WebRequest -Uri "https://rvhnwgtqgttnfnqtsici.supabase.co/functions/v1/rss-feed"
+$feed.StatusCode
+$feed.Headers["Content-Type"]
+$feed.Headers["Cache-Control"]
+[xml]$rss = $feed.Content
+$rss.rss.channel.title
+```
+
+The response is public RSS 2.0 XML and must not contain draft announcements, unapproved properties, or owner/agent contact details.
 
 To set up an administrator, register and verify an account, then promote that account from the SQL Editor:
 

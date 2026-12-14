@@ -38,14 +38,10 @@ export interface Property {
   owner: {
     id: string;
     name: string;
-    email: string;
-    phone: string;
   };
   agent?: {
     id: string;
     name: string;
-    email: string;
-    phone: string;
     commission: number;
   };
   createdAt: string;
@@ -112,8 +108,15 @@ interface SupabasePropertyRow {
   availability_status: Property['availabilityStatus'];
   payment_amount_ngn: number | null;
   approval_status: NonNullable<Property['approvalStatus']>;
-  owner: Property['owner'];
-  agent: Property['agent'] | null;
+  owner: {
+    id: string;
+    name: string;
+  };
+  agent: {
+    id: string;
+    name: string;
+    commission: number;
+  } | null;
   metadata: Pick<Property, 'plotType' | 'topography' | 'hasSurveyPlan' | 'hasCOO' | 'accessRoad'>;
   created_at: string;
   updated_at: string;
@@ -135,8 +138,17 @@ function mapSupabaseProperty(row: SupabasePropertyRow): Property {
     availabilityStatus: row.availability_status,
     paymentAmountNgn: row.payment_amount_ngn ?? undefined,
     approvalStatus: row.approval_status,
-    owner: row.owner,
-    agent: row.agent || undefined,
+    owner: {
+      id: row.owner.id,
+      name: row.owner.name,
+    },
+    agent: row.agent
+      ? {
+          id: row.agent.id,
+          name: row.agent.name,
+          commission: row.agent.commission,
+        }
+      : undefined,
     ...(row.metadata || {}),
     createdAt: row.created_at,
     updatedAt: row.updated_at,

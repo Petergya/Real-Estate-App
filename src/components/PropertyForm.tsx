@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
 import { useProperty } from '../contexts/PropertyContext';
 import { useAuth } from '../contexts/AuthContext';
 import { useNavigate } from 'react-router-dom';
@@ -19,6 +19,7 @@ import Sheet from './Sheet';
 
 import type { Property } from '../contexts/PropertyContext';
 import { requireSupabase } from '../lib/supabase';
+import { useExchangeRate } from '../hooks/useExchangeRate';
 
 interface PropertyFormProps {
   onClose?: () => void;
@@ -29,6 +30,7 @@ const PropertyForm: React.FC<PropertyFormProps> = ({ onClose, editProperty }) =>
   const { addProperty, updateProperty } = useProperty();
   const { user } = useAuth();
   const navigate = useNavigate();
+  const { rate: exchangeRate, fetchedAt: exchangeRateFetchedAt, available: exchangeRateAvailable } = useExchangeRate();
   
   const [formData, setFormData] = useState({
     title: editProperty?.title || '',
@@ -71,6 +73,7 @@ const PropertyForm: React.FC<PropertyFormProps> = ({ onClose, editProperty }) =>
   const [newAmenity, setNewAmenity] = useState('');
   const [imageUrls, setImageUrls] = useState('');
   const [showSheet, setShowSheet] = useState(false);
+  const lastEditedPriceField = useRef<'usd' | 'ngn' | null>(null);
 
   const amenityOptions = formData.type === 'land'
     ? [
@@ -86,6 +89,37 @@ const PropertyForm: React.FC<PropertyFormProps> = ({ onClose, editProperty }) =>
   const handleInputChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) => {
     const { name, value, type } = e.target;
     const nextValue = type === 'checkbox' ? (e.target as HTMLInputElement).checked : value;
+
+    if (name === 'price.usd' || name === 'price.ngn') {
+      const field = name === 'price.usd' ? 'usd' : 'ngn';
+      lastEditedPriceField.current = field;
+
+      if (value === '') {
+        setFormData(prev => lastEditedPriceField.current === field
+          ? { ...prev, price: { usd: '', ngn: '' } }
+          : prev);
+        return;
+      }
+
+      const amount = Number(value);
+      if (!Number.isFinite(amount) || amount < 0) return;
+
+      if (field === 'usd') {
+        const convertedNgn = Math.round(amount * exchangeRate);
+        if (!Number.isSafeInteger(convertedNgn)) return;
+        setFormData(prev => lastEditedPriceField.current === field
+          ? { ...prev, price: { usd: value, ngn: String(convertedNgn) } }
+          : prev);
+      } else {
+        const roundedNgn = Math.round(amount);
+        if (!Number.isSafeInteger(roundedNgn)) return;
+        const convertedUsd = Number((roundedNgn / exchangeRate).toFixed(2));
+        setFormData(prev => lastEditedPriceField.current === field
+          ? { ...prev, price: { ngn: String(roundedNgn), usd: convertedUsd.toFixed(2) } }
+          : prev);
+      }
+      return;
+    }
     
     if (!name.includes('.')) {
       setFormData(prev => ({
@@ -97,10 +131,6 @@ const PropertyForm: React.FC<PropertyFormProps> = ({ onClose, editProperty }) =>
 
     const [section, key, nestedKey] = name.split('.');
     setFormData(prev => {
-      if (section === 'price' && (key === 'usd' || key === 'ngn') && typeof nextValue === 'string') {
-        return { ...prev, price: { ...prev.price, [key]: nextValue } };
-      }
-
       if (section === 'location' && key === 'coordinates' && (nestedKey === 'lat' || nestedKey === 'lng') && typeof nextValue === 'string') {
         return {
           ...prev,
@@ -252,6 +282,19 @@ const PropertyForm: React.FC<PropertyFormProps> = ({ onClose, editProperty }) =>
       return;
     }
 
+    const listedPriceUsd = Number(formData.price.usd);
+    const listedPriceNgn = Number(formData.price.ngn);
+    if (
+      !Number.isFinite(listedPriceUsd)
+      || listedPriceUsd < 0
+      || formData.price.ngn === ''
+      || !Number.isFinite(listedPriceNgn)
+      || listedPriceNgn < 0
+    ) {
+      toast.error('Enter valid non-negative USD and NGN listing prices.');
+      return;
+    }
+
     if (formData.images.length === 0) {
       toast.error('Please add at least one image');
       return;
@@ -268,8 +311,8 @@ const PropertyForm: React.FC<PropertyFormProps> = ({ onClose, editProperty }) =>
     const propertyData = {
       ...restFormData,
       price: {
-        usd: parseFloat(formData.price.usd.toString()),
-        ngn: parseFloat(formData.price.ngn.toString()) || parseFloat(formData.price.usd.toString()) * 1600
+        usd: Number(listedPriceUsd.toFixed(2)),
+        ngn: Math.round(listedPriceNgn)
       },
       paymentAmountNgn: formData.paymentAmountNgn ? Number(formData.paymentAmountNgn) : undefined,
       features: {
@@ -288,8 +331,6 @@ const PropertyForm: React.FC<PropertyFormProps> = ({ onClose, editProperty }) =>
       owner: {
         id: user.id,
         name: user.name,
-        email: user.email,
-        phone: user.phone || ''
       },
       ...(formData.type === 'land' && {
         plotType: (plotType || undefined) as 'residential' | 'commercial' | 'agricultural' | 'mixed' | undefined,
@@ -301,8 +342,6 @@ const PropertyForm: React.FC<PropertyFormProps> = ({ onClose, editProperty }) =>
       agent: user.role === 'agent' ? {
         id: user.id,
         name: user.name,
-        email: user.email,
-        phone: user.phone || '',
         commission: 10
       } : undefined
     };
@@ -423,6 +462,8 @@ const PropertyForm: React.FC<PropertyFormProps> = ({ onClose, editProperty }) =>
                   name="price.usd"
                   value={formData.price.usd}
                   onChange={handleInputChange}
+                  min="0"
+                  step="0.01"
                   className="w-full pl-10 pr-3 py-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-gold focus:border-transparent"
                   placeholder="250000"
                   required
@@ -439,10 +480,18 @@ const PropertyForm: React.FC<PropertyFormProps> = ({ onClose, editProperty }) =>
                 name="price.ngn"
                 value={formData.price.ngn}
                 onChange={handleInputChange}
+                min="0"
+                step="1"
                 className="w-full px-3 py-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-gold focus:border-transparent"
-                placeholder="Auto-calculated if empty"
+                placeholder="250000"
               />
             </div>
+
+            <p className="md:col-span-2 -mt-4 text-sm text-gray-500">
+              {exchangeRateAvailable && exchangeRateFetchedAt
+                ? `Rate: $1 = ₦${exchangeRate.toLocaleString('en-NG')} as of ${new Date(exchangeRateFetchedAt).toLocaleString()} (estimate)`
+                : `Rate: $1 = ₦${exchangeRate.toLocaleString('en-NG')} (default estimate) — rate unavailable`}
+            </p>
 
             <div className="md:col-span-2">
               <label className="block text-sm font-medium text-gray-700 mb-1">

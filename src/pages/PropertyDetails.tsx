@@ -15,8 +15,6 @@ import {
   Bath, 
   Square, 
   Car, 
-  Phone, 
-  Mail,
   ChevronLeft,
   ChevronRight,
   Heart,
@@ -468,14 +466,7 @@ const PropertyDetails: React.FC = () => {
                 <h4 className="font-medium text-ink mb-2">Property Owner</h4>
                 <div className="text-sm text-gray-600 space-y-1">
                   <p>{property.owner.name}</p>
-                  <div className="flex items-center">
-                    <Phone className="h-4 w-4 mr-2" />
-                    <span>{property.owner.phone}</span>
-                  </div>
-                  <div className="flex items-center">
-                    <Mail className="h-4 w-4 mr-2" />
-                    <span>{property.owner.email}</span>
-                  </div>
+                  <p>Contact the owner through in-app messaging.</p>
                 </div>
               </div>
 
@@ -485,14 +476,6 @@ const PropertyDetails: React.FC = () => {
                   <h4 className="font-medium text-ink mb-2">Real Estate Agent</h4>
                   <div className="text-sm text-gray-600 space-y-1">
                     <p>{property.agent.name}</p>
-                    <div className="flex items-center">
-                      <Phone className="h-4 w-4 mr-2" />
-                      <span>{property.agent.phone}</span>
-                    </div>
-                    <div className="flex items-center">
-                      <Mail className="h-4 w-4 mr-2" />
-                      <span>{property.agent.email}</span>
-                    </div>
                   </div>
                 </div>
               )}

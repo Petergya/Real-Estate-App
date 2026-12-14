@@ -1,16 +1,22 @@
 project_id = "habixa-properties"
 
 [functions.create-paystack-checkout]
-verify_jwt = false
+verify_jwt = true
 
 [functions.verify-paystack-payment]
-verify_jwt = false
+verify_jwt = true
 
 [functions.delete-account]
-verify_jwt = false
+verify_jwt = true
 
 [functions.admin-invite-user]
-verify_jwt = false
+verify_jwt = true
 
 [functions.paystack-webhook]
+verify_jwt = false
+
+[functions.update-exchange-rate]
+verify_jwt = false
+
+[functions.rss-feed]
 verify_jwt = false

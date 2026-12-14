@@ -1,0 +1,2 @@
+export const FALLBACK_USD_TO_NGN_RATE = 1600;
+export const EXCHANGE_RATE_REFRESH_INTERVAL_MS = 5 * 60 * 1000;

@@ -304,7 +304,7 @@ const Dashboard: React.FC = () => {
                     {['admin', 'agent', 'seller', 'landlord'].includes(user.role) && (
                       <Link
                         to="/add-property"
-                        className="flex items-center justify-center p-4 border-2 border-dashed border-gray-300 rounded-lg hover:border-gold hover:bg-gold/10 transition-colors"
+                        className="dashboard-quick-action flex items-center justify-center p-4 border-2 border-dashed border-gray-300 rounded-lg hover:border-gold hover:bg-gold/10 transition-colors"
                       >
                         <Plus className="h-6 w-6 text-gray-400 mr-2" />
                         <span className="text-gray-600">Add New Property</span>
@@ -312,14 +312,14 @@ const Dashboard: React.FC = () => {
                     )}
                     <Link
                       to="/properties"
-                      className="flex items-center justify-center p-4 border-2 border-dashed border-gray-300 rounded-lg hover:border-gold hover:bg-gold/10 transition-colors"
+                      className="dashboard-quick-action flex items-center justify-center p-4 border-2 border-dashed border-gray-300 rounded-lg hover:border-gold hover:bg-gold/10 transition-colors"
                     >
                       <Eye className="h-6 w-6 text-gray-400 mr-2" />
                       <span className="text-gray-600">Browse Properties</span>
                     </Link>
                     <Link
                       to="/properties/map"
-                      className="flex items-center justify-center p-4 border-2 border-dashed border-gray-300 rounded-lg hover:border-gold hover:bg-gold/10 transition-colors"
+                      className="dashboard-quick-action flex items-center justify-center p-4 border-2 border-dashed border-gray-300 rounded-lg hover:border-gold hover:bg-gold/10 transition-colors"
                     >
                       <TrendingUp className="h-6 w-6 text-gray-400 mr-2" />
                       <span className="text-gray-600">View Map</span>

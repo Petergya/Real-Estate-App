@@ -25,6 +25,7 @@ import {
   Activity
 } from 'lucide-react';
 import PropertyForm from '../components/PropertyForm';
+import AnnouncementManager from '../components/AnnouncementManager';
 import type { Property } from '../contexts/PropertyContext';
 import { useNotification, Notification } from '../contexts/NotificationContext';
 import toast from 'react-hot-toast';
@@ -263,6 +264,7 @@ const AdminDashboard: React.FC = () => {
   const tabs = [
     { id: 'overview', label: 'Overview', icon: LayoutDashboard },
     { id: 'properties', label: 'Properties', icon: Home },
+    { id: 'announcements', label: 'News & Updates', icon: FileText },
     { id: 'users', label: 'Users', icon: Users },
     { id: 'transactions', label: 'Transactions', icon: DollarSign },
     { id: 'reports', label: 'Reports', icon: BarChart3 },
@@ -510,6 +512,7 @@ const AdminDashboard: React.FC = () => {
               {activeTab === 'overview' && 'Platform overview and key metrics'}
               {activeTab === 'add-property' && (editingProperty ? 'Edit property details' : 'Add a new property listing')}
               {activeTab === 'properties' && 'Manage all property listings'}
+              {activeTab === 'announcements' && 'Create, edit, and publish News & Updates'}
               {activeTab === 'users' && 'User accounts and roles'}
               {activeTab === 'activity' && 'Real-time user logins, signups, and logouts'}
               {activeTab === 'transactions' && 'Payment and transaction history'}
@@ -702,6 +705,13 @@ const AdminDashboard: React.FC = () => {
                   />
                 </div>
               </div>
+            </div>
+          )}
+
+          {/* News & Updates Tab */}
+          {activeTab === 'announcements' && (
+            <div className="rounded-xl border border-slate-700 bg-slate-800 p-4 sm:p-6">
+              <AnnouncementManager />
             </div>
           )}
 

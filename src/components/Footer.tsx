@@ -17,8 +17,11 @@ import {
   Shield,
   ChevronRight,
   Send,
+  Rss,
 } from 'lucide-react';
 import toast from 'react-hot-toast';
+
+const rssFeedUrl = `${(import.meta.env.VITE_SUPABASE_URL || 'https://rvhnwgtqgttnfnqtsici.supabase.co').replace(/\/+$/, '')}/functions/v1/rss-feed`;
 
 const Footer: React.FC = () => {
   const [email, setEmail] = useState('');
@@ -32,7 +35,7 @@ const Footer: React.FC = () => {
   };
 
   return (
-    <footer className="bg-gradient-to-br from-dark-coffee to-light-coffee text-white/80">
+    <footer className="bg-gradient-to-br from-[#271812] to-[#996D4E] text-white/80">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 lg:py-16">
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-10 lg:gap-8">
           <div className="lg:col-span-2">
@@ -68,6 +71,7 @@ const Footer: React.FC = () => {
               <li><Link to="/" className="flex items-center gap-2 text-white/75 hover:text-white transition-colors text-sm"><Home className="h-3.5 w-3.5" />Home</Link></li>
               <li><Link to="/properties" className="flex items-center gap-2 text-white/75 hover:text-white transition-colors text-sm"><Search className="h-3.5 w-3.5" />Browse Properties</Link></li>
               <li><Link to="/properties/map" className="flex items-center gap-2 text-white/75 hover:text-white transition-colors text-sm"><Map className="h-3.5 w-3.5" />Map View</Link></li>
+              <li><Link to="/news" className="flex items-center gap-2 text-white/75 hover:text-white transition-colors text-sm"><FileText className="h-3.5 w-3.5" />News & Updates</Link></li>
               <li><Link to="/about" className="flex items-center gap-2 text-white/75 hover:text-white transition-colors text-sm"><Info className="h-3.5 w-3.5" />About Us</Link></li>
               <li><Link to="/contact" className="flex items-center gap-2 text-white/75 hover:text-white transition-colors text-sm"><Mail className="h-3.5 w-3.5" />Contact</Link></li>
             </ul>
@@ -137,6 +141,9 @@ const Footer: React.FC = () => {
               <span>© {new Date().getFullYear()} Habixa Properties. All rights reserved.</span>
             </div>
             <div className="flex items-center gap-6 text-sm">
+              <a href={rssFeedUrl} className="flex items-center gap-1.5 text-white/75 hover:text-white transition-colors" aria-label="RSS feed">
+                <Rss className="h-3.5 w-3.5" />RSS Feed
+              </a>
               <Link to="/privacy" className="flex items-center gap-1.5 text-white/75 hover:text-white transition-colors"><FileText className="h-3.5 w-3.5" />Privacy Policy</Link>
               <Link to="/terms" className="flex items-center gap-1.5 text-white/75 hover:text-white transition-colors"><Shield className="h-3.5 w-3.5" />Terms of Service</Link>
             </div>

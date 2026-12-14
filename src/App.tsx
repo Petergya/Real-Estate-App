@@ -19,6 +19,7 @@ import Home from './pages/Home';
 import Login from './pages/Login';
 import Media from './pages/Media';
 import Messages from './pages/Messages';
+import NewsUpdates from './pages/NewsUpdates';
 import Payment from './pages/Payment';
 import PaymentResult from './pages/PaymentResult';
 import Privacy from './pages/Privacy';
@@ -82,6 +83,7 @@ function App() {
                     <Route path="/property/:id" element={<PropertyDetails />} />
                     <Route path="/about" element={<AboutUs />} />
                     <Route path="/contact" element={<Contact />} />
+                    <Route path="/news" element={<NewsUpdates />} />
                     <Route path="/privacy" element={<Privacy />} />
                     <Route path="/terms" element={<Terms />} />
                     <Route path="/schedule" element={<ProtectedRoute><Schedule /></ProtectedRoute>} />

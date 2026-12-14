@@ -1,9 +1,12 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { Fragment, useState, useEffect, useMemo } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useProperty } from '../contexts/PropertyContext';
 import type { Property, PropertyFilters } from '../contexts/PropertyContext';
 import {
   Search,
+  Megaphone,
+  Pause,
+  Play,
   MapPin,
   Building,
   Landmark,
@@ -20,6 +23,9 @@ import {
 } from 'lucide-react';
 import SearchFilters from '../components/SearchFilters';
 import PropertyCard from '../components/PropertyCard';
+import NewsUpdatesSection from '../components/NewsUpdatesSection';
+import { useExchangeRate } from '../hooks/useExchangeRate';
+import { requireSupabase } from '../lib/supabase';
 
 const propertyImages = [
   { url: 'https://images.pexels.com/photos/1643383/pexels-photo-1643383.jpeg', alt: 'Modern House', label: 'Modern House', title: 'A Better Place to Call Home', description: 'Explore welcoming homes and find the right space for your next chapter.' },
@@ -65,6 +71,18 @@ interface HomeStat {
   label: string;
 }
 
+interface TickerAnnouncement {
+  id: string;
+  title: string;
+}
+
+interface TickerListing {
+  id: string;
+  title: string;
+  location: { city?: string; state?: string } | null;
+  price: { ngn?: number } | null;
+}
+
 function getFeaturedLocations(properties: Property[]): FeaturedLocation[] {
   const counts = new Map<string, number>();
   properties.forEach((property) => {
@@ -86,8 +104,17 @@ function getHomeStats(): HomeStat[] {
 const HomePage: React.FC = () => {
   const { properties } = useProperty();
   const navigate = useNavigate();
-  const [showBanner, setShowBanner] = useState(true);
   const [currentSlide, setCurrentSlide] = useState(0);
+  const [tickerAnnouncements, setTickerAnnouncements] = useState<TickerAnnouncement[]>([]);
+  const [tickerListings, setTickerListings] = useState<TickerListing[]>([]);
+  const [tickerDataLoading, setTickerDataLoading] = useState(true);
+  const [tickerPaused, setTickerPaused] = useState(false);
+  const {
+    rate: exchangeRate,
+    fetchedAt: exchangeRateFetchedAt,
+    available: exchangeRateAvailable,
+    isLoading: exchangeRateLoading,
+  } = useExchangeRate();
   const featuredProperties = useMemo(
     () => [...properties]
       .sort((first, second) => Date.parse(second.createdAt) - Date.parse(first.createdAt))
@@ -97,6 +124,50 @@ const HomePage: React.FC = () => {
   const featuredLocations = useMemo(() => getFeaturedLocations(properties), [properties]);
   const testimonials = getTestimonials();
   const stats = getHomeStats();
+
+  useEffect(() => {
+    let active = true;
+
+    const loadTickerData = async () => {
+      try {
+        const client = requireSupabase();
+        const [announcementsResult, listingsResult] = await Promise.all([
+          client
+            .from('announcements')
+            .select('id,title,published_at')
+            .eq('status', 'published')
+            .order('published_at', { ascending: false })
+            .limit(3),
+          client
+            .from('properties')
+            .select('id,title,location,price,created_at')
+            .eq('approval_status', 'approved')
+            .order('created_at', { ascending: false })
+            .limit(5),
+        ]);
+        if (announcementsResult.error) {
+          console.error('Could not load homepage announcements.', announcementsResult.error);
+        }
+        if (listingsResult.error) {
+          console.error('Could not load homepage approved listings.', listingsResult.error);
+        }
+
+        if (active) {
+          setTickerAnnouncements(announcementsResult.error ? [] : (announcementsResult.data || []) as TickerAnnouncement[]);
+          setTickerListings(listingsResult.error ? [] : (listingsResult.data || []) as TickerListing[]);
+        }
+      } catch (error) {
+        console.error('Could not load homepage ticker updates.', error);
+      } finally {
+        if (active) setTickerDataLoading(false);
+      }
+    };
+
+    void loadTickerData();
+    return () => {
+      active = false;
+    };
+  }, []);
 
   useEffect(() => {
     const interval = setInterval(() => {
@@ -125,18 +196,101 @@ const HomePage: React.FC = () => {
     { value: 'commercial', label: 'Commercial', icon: Store },
   ];
 
+  const tickerItems = useMemo(() => {
+    const items: { key: string; to: string; text: string }[] = [];
+
+    if (exchangeRateAvailable && exchangeRateFetchedAt) {
+      const updatedAt = new Date(exchangeRateFetchedAt);
+      if (Number.isFinite(updatedAt.getTime())) {
+        const updatedText = updatedAt.toLocaleString(undefined, {
+          month: 'short',
+          day: 'numeric',
+          hour: 'numeric',
+          minute: '2-digit',
+        });
+        items.push({
+          key: 'exchange-rate',
+          to: '/news',
+          text: `USD/NGN ≈ ₦${exchangeRate.toLocaleString('en-NG', { maximumFractionDigits: 2 })} · updated ${updatedText}`,
+        });
+      }
+    }
+
+    tickerAnnouncements.forEach((announcement) => {
+      items.push({
+        key: `announcement-${announcement.id}`,
+        to: `/news#announcement-${announcement.id}`,
+        text: `Announcement: ${announcement.title}`,
+      });
+    });
+
+    tickerListings.forEach((listing) => {
+      const ngnPrice = Number(listing.price?.ngn);
+      if (!Number.isFinite(ngnPrice)) return;
+      const location = [listing.location?.city, listing.location?.state].filter(Boolean).join(', ') || 'location not specified';
+      items.push({
+        key: `listing-${listing.id}`,
+        to: `/property/${listing.id}`,
+        text: `New: ${listing.title} in ${location} from ₦${ngnPrice.toLocaleString('en-NG', { maximumFractionDigits: 0 })}`,
+      });
+    });
+
+    return items;
+  }, [exchangeRate, exchangeRateAvailable, exchangeRateFetchedAt, tickerAnnouncements, tickerListings]);
+
+  const tickerLoading = tickerDataLoading || exchangeRateLoading;
+  const renderTickerCopy = (isDuplicate: boolean) => (
+    <div className="home-ticker-copy" aria-hidden={isDuplicate}>
+      {tickerItems.map((item) => (
+        <Fragment key={item.key}>
+          <Link to={item.to} tabIndex={isDuplicate ? -1 : undefined} className="home-ticker-link">
+            {item.text}
+          </Link>
+          <span className="home-ticker-separator" aria-hidden="true">·</span>
+        </Fragment>
+      ))}
+    </div>
+  );
+
   return (
     <div className="min-h-screen overflow-x-hidden">
-      {/* Info Banner */}
-      {showBanner && (
-        <div className="flex items-center justify-between bg-gold/15 text-navy px-4 py-2 animate-fade-in">
-          <div className="flex items-center space-x-2">
-            <Search className="h-5 w-5 flex-shrink-0" />
-            <span>Tip: Use the advanced search below to find your perfect property!</span>
+      <div
+        className="home-ticker-region bg-warm-ivory px-3 py-2 sm:px-4"
+        role="region"
+        aria-label="Latest news and market updates"
+      >
+        <div className="home-ticker">
+          <div className="home-ticker-label">
+            <Megaphone className="h-4 w-4 flex-shrink-0" aria-hidden="true" />
+            <span>LATEST</span>
           </div>
-          <button onClick={() => setShowBanner(false)} className="text-accent hover:text-primary font-bold text-lg" aria-label="Close">×</button>
+          <div className="home-ticker-viewport">
+            {tickerLoading ? (
+              <span className="home-ticker-placeholder">Loading latest updates…</span>
+            ) : tickerItems.length === 0 ? (
+              <span className="home-ticker-placeholder">Live updates are currently unavailable.</span>
+            ) : (
+              <div className={`home-ticker-track${tickerItems.length > 1 ? '' : ' is-static'}${tickerPaused ? ' is-paused' : ''}`}>
+                {renderTickerCopy(false)}
+                {renderTickerCopy(true)}
+              </div>
+            )}
+          </div>
+          {!tickerLoading && tickerItems.length > 1 && (
+            <button
+              type="button"
+              className="home-ticker-toggle"
+              onClick={() => setTickerPaused((paused) => !paused)}
+              aria-label={tickerPaused ? 'Play latest updates ticker' : 'Pause latest updates ticker'}
+              aria-pressed={tickerPaused}
+            >
+              {tickerPaused
+                ? <Play className="h-4 w-4" aria-hidden="true" />
+                : <Pause className="h-4 w-4" aria-hidden="true" />}
+            </button>
+          )}
         </div>
-      )}
+      </div>
 
       {/* Hero */}
       <section className="relative w-full h-[420px] md:h-[520px] flex items-center justify-center bg-white">
@@ -170,6 +324,8 @@ const HomePage: React.FC = () => {
           </div>
         </div>
       </section>
+
+      <NewsUpdatesSection compact />
 
       {/* How it works */}
       <section className="py-20 bg-white">
